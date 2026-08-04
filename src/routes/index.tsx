@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ARCamera } from "@/components/ar/ARCamera";
 import { ARWorldNodes } from "@/components/ar/ARWorldNodes";
 import { AdventureDrawer } from "@/components/ar/AdventureDrawer";
+import { Companion } from "@/components/ar/Companion";
 import { HUD } from "@/components/ar/HUD";
+import { CompanionProvider } from "@/hooks/useCompanion";
 import { PlayerProvider } from "@/hooks/usePlayer";
 
 export const Route = createFileRoute("/")({
