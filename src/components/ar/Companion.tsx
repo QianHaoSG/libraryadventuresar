@@ -171,7 +171,7 @@ export function DialogueBox({
             </p>
             <Meter value={friendship} />
           </div>
-          {hasQuest && <QuestButton onClick={onQuest}>View Quest</QuestButton>}
+          {hasQuest && onQuest && <QuestButton onClick={onQuest}>View Quest</QuestButton>}
         </div>
       </div>
     </div>
