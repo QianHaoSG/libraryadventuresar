@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BookMarked, Gem, Sparkles } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
+import { emitCompanionEvent, type CompanionEvent } from "@/lib/companions";
 
 type Node = {
   id: string;
@@ -8,12 +9,13 @@ type Node = {
   reward: { xp: number; coins: number };
   pos: { left: string; top: string };
   icon: typeof Gem;
+  event: CompanionEvent["type"];
 };
 
 const NODES: Node[] = [
-  { id: "n1", label: "Rune Chest", reward: { xp: 15, coins: 20 }, pos: { left: "16%", top: "38%" }, icon: Gem },
-  { id: "n2", label: "Lore Tome", reward: { xp: 25, coins: 5 }, pos: { left: "68%", top: "30%" }, icon: BookMarked },
-  { id: "n3", label: "Story Spirit", reward: { xp: 20, coins: 12 }, pos: { left: "44%", top: "52%" }, icon: Sparkles },
+  { id: "n1", label: "Rune Chest", reward: { xp: 15, coins: 20 }, pos: { left: "16%", top: "38%" }, icon: Gem, event: "reward" },
+  { id: "n2", label: "Lore Tome", reward: { xp: 25, coins: 5 }, pos: { left: "68%", top: "30%" }, icon: BookMarked, event: "card" },
+  { id: "n3", label: "Story Spirit", reward: { xp: 20, coins: 12 }, pos: { left: "44%", top: "52%" }, icon: Sparkles, event: "guardian" },
 ];
 
 export function ARWorldNodes() {
@@ -26,6 +28,7 @@ export function ARWorldNodes() {
     setClaimed((c) => [...c, n.id]);
     gainXp(n.reward.xp);
     gainCoins(n.reward.coins);
+    emitCompanionEvent({ type: n.event, label: n.label } as CompanionEvent);
     setToast(`${n.label} claimed · +${n.reward.xp} XP`);
     setTimeout(() => setToast(null), 2200);
   };

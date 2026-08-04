@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ARCamera } from "@/components/ar/ARCamera";
 import { ARWorldNodes } from "@/components/ar/ARWorldNodes";
 import { AdventureDrawer } from "@/components/ar/AdventureDrawer";
+import { Companion } from "@/components/ar/Companion";
 import { HUD } from "@/components/ar/HUD";
+import { CompanionProvider } from "@/hooks/useCompanion";
 import { PlayerProvider } from "@/hooks/usePlayer";
 
 export const Route = createFileRoute("/")({
@@ -30,13 +32,16 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <PlayerProvider>
-      <main className="relative h-[100dvh] w-full overflow-hidden select-none">
-        <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
-        <ARCamera />
-        <ARWorldNodes />
-        <HUD />
-        <AdventureDrawer />
-      </main>
+      <CompanionProvider>
+        <main className="relative h-[100dvh] w-full overflow-hidden select-none">
+          <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
+          <ARCamera />
+          <ARWorldNodes />
+          <Companion />
+          <HUD />
+          <AdventureDrawer />
+        </main>
+      </CompanionProvider>
     </PlayerProvider>
   );
 }
