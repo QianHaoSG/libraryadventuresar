@@ -62,11 +62,19 @@ export function AdventureDrawer() {
     setHeight(Math.min(maxHeight, Math.max(COLLAPSED, startRef.current.h + delta)));
   };
 
-  const onPointerUp = () => {
-    if (!startRef.current) return;
+  const onPointerUp = (e: React.PointerEvent) => {
+    const start = startRef.current;
+    if (!start) return;
     startRef.current = null;
     setDragging(false);
-    setHeight((h) => (h > (COLLAPSED + maxHeight) / 2.6 ? maxHeight : COLLAPSED));
+    (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+    const delta = start.y - e.clientY; // + = dragged up
+    if (Math.abs(delta) < 8) {
+      // treat as a tap
+      setHeight(start.h > COLLAPSED + 40 ? COLLAPSED : maxHeight);
+      return;
+    }
+    setHeight(delta > 0 ? maxHeight : COLLAPSED);
   };
 
   const toggle = () => setHeight((h) => (h > COLLAPSED + 40 ? COLLAPSED : maxHeight));
