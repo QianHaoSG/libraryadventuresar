@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Backpack,
+  BookOpen,
+  Compass,
+  Map as MapIcon,
+  Settings as SettingsIcon,
+  Trophy,
+  UserRound,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  AchievementsPanel,
+  CollectionPanel,
+  ExplorePanel,
+  JournalPanel,
+  MapPanel,
+  ProfilePanel,
+  SettingsPanel,
+} from "@/components/panels/Panels";
+
+const TABS = [
+  { id: "explore", label: "Explore", icon: Compass },
+  { id: "collection", label: "Collection", icon: Backpack },
+  { id: "profile", label: "Profile", icon: UserRound },
+  { id: "journal", label: "Journal", icon: BookOpen },
+  { id: "map", label: "Map", icon: MapIcon },
+  { id: "achievements", label: "Achievements", icon: Trophy },
+  { id: "settings", label: "Settings", icon: SettingsIcon },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+const COLLAPSED = 116; // px visible when closed
+const EXPANDED_RATIO = 0.82;
+
+export function AdventureDrawer() {
+  const [maxHeight, setMaxHeight] = useState(620);
+  const [height, setHeight] = useState(COLLAPSED);
+  const [dragging, setDragging] = useState(false);
+  const [tab, setTab] = useState<TabId>("explore");
+  const startRef = useRef<{ y: number; h: number } | null>(null);
+
+  useEffect(() => {
+    const measure = () => setMaxHeight(Math.round(window.innerHeight * EXPANDED_RATIO));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  const open = height > COLLAPSED + 40;
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    startRef.current = { y: e.clientY, h: height };
+    setDragging(true);
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!startRef.current) return;
+    const delta = startRef.current.y - e.clientY;
+    setHeight(Math.min(maxHeight, Math.max(COLLAPSED, startRef.current.h + delta)));
+  };
+
+  const onPointerUp = () => {
+    if (!startRef.current) return;
+    startRef.current = null;
+    setDragging(false);
+    setHeight((h) => (h > (COLLAPSED + maxHeight) / 2.6 ? maxHeight : COLLAPSED));
+  };
+
+  const toggle = () => setHeight((h) => (h > COLLAPSED + 40 ? COLLAPSED : maxHeight));
+
+  return (
+    <div
+      className="glass-strong absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[28px]"
+      style={{
+        height,
+        transition: dragging ? "none" : "height 380ms cubic-bezier(0.22, 1, 0.28, 1)",
+        touchAction: "none",
+      }}
+    >
+      {/* Drag handle */}
+      <div
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className="shrink-0 cursor-grab px-4 pt-3 pb-1 active:cursor-grabbing"
+        role="button"
+        tabIndex={0}
+        aria-label={open ? "Collapse adventure menu" : "Expand adventure menu"}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}
+        onClick={() => !open && toggle()}
+      >
+        <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
+        <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
+          {open ? "Drag down to close" : "Drag up to open"}
+        </p>
+      </div>
+
+      {/* Tab rail — always visible */}
+      <div className="scroll-hidden shrink-0 overflow-x-auto px-3 pb-2">
+        <div className="flex gap-2">
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const active = tab === id && open;
+            return (
+              <button
+                key={id}
+                onClick={() => {
+                  setTab(id);
+                  if (!open) setHeight(maxHeight);
+                }}
+                className={cn(
+                  "flex shrink-0 flex-col items-center gap-1 rounded-2xl px-3.5 py-2 transition-all duration-250 active:scale-95",
+                  active
+                    ? "gold-fill shadow-[var(--glow-gold)]"
+                    : "glass-panel text-muted-foreground",
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="text-[10px] font-semibold tracking-wide">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Panel content */}
+      <div className="scroll-hidden min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {open && (
+          <div key={tab} className="animate-rise-in">
+            {tab === "explore" && <ExplorePanel />}
+            {tab === "collection" && <CollectionPanel />}
+            {tab === "profile" && <ProfilePanel />}
+            {tab === "journal" && <JournalPanel />}
+            {tab === "map" && <MapPanel />}
+            {tab === "achievements" && <AchievementsPanel />}
+            {tab === "settings" && <SettingsPanel />}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
