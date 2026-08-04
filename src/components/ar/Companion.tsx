@@ -1,0 +1,268 @@
+import { useEffect, useRef, useState } from "react";
+import { Bird, Bot, Flame, PawPrint, Shell, Sparkles, Worm } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useCompanion } from "@/hooks/useCompanion";
+import type { CompanionKind } from "@/lib/companions";
+import { Meter, QuestButton } from "@/components/ar/Primitives";
+import { cn } from "@/lib/utils";
+
+const ICONS: Record<CompanionKind, LucideIcon> = {
+  owl: Bird,
+  robot: Bot,
+  dragon: Flame,
+  fox: PawPrint,
+  turtle: Shell,
+  bookworm: Worm,
+};
+
+/** World anchor (percentage of the viewport) the companion is pinned to. */
+const ANCHOR = { left: 26, top: 62 };
+
+/**
+ * Reusable AR companion. Renders the sprite anchored to the AR scene plus
+ * RPG dialogue / quest popups. Future systems can drive it through
+ * `useCompanion()` or `emitCompanionEvent()`.
+ */
+export function Companion({ size = 96 }: { size?: number }) {
+  const {
+    def,
+    state,
+    mood,
+    speakIdle,
+    dialogueOpen,
+    setDialogueOpen,
+    questOpen,
+    setQuestOpen,
+    completeQuest,
+  } = useCompanion();
+  const offset = useSceneAnchor();
+
+  if (!def || !state) return null;
+  const Icon = ICONS[def.kind];
+  const quest = def.quests.find((q) => q.id === state.questId) ?? def.quests[0] ?? null;
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20">
+      {/* Scene-anchored sprite */}
+      <div
+        className="absolute transition-transform duration-150 ease-out"
+        style={{
+          left: `${ANCHOR.left}%`,
+          top: `${ANCHOR.top}%`,
+          transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+        }}
+      >
+        <button
+          onClick={() => (dialogueOpen ? setDialogueOpen(false) : speakIdle())}
+          aria-label={`Talk to ${def.name}`}
+          className="animate-float-soft pointer-events-auto grid place-items-center transition-transform duration-200 active:scale-95"
+        >
+          {/* ground shadow keeps the sprite grounded in the scene */}
+          <span
+            className="absolute -bottom-3 h-3 rounded-[100%] blur-[3px]"
+            style={{ width: size * 0.6, background: "oklch(0.12 0.02 55 / 55%)" }}
+          />
+          <span
+            className={cn(
+              "animate-pulse-glow grid place-items-center rounded-full",
+              mood === "celebrate" && "animate-rise-in",
+            )}
+            style={{
+              width: size,
+              height: size,
+              background: def.aura,
+              transform: `rotateY(${offset.face}deg) rotate(${mood === "celebrate" ? -6 : 0}deg)`,
+              transition: "transform 300ms ease-out",
+            }}
+          >
+            <Icon
+              className="text-primary-foreground"
+              style={{ width: size * 0.42, height: size * 0.42 }}
+            />
+          </span>
+          {mood === "celebrate" && (
+            <Sparkles className="text-gold absolute -top-3 -right-2 h-6 w-6 animate-ping" />
+          )}
+          <span className="glass-strong mt-3 block rounded-full px-3 py-1 text-[10px] font-semibold tracking-wide">
+            {def.name.split(" ")[0]} · Lv {state.level}
+          </span>
+        </button>
+      </div>
+
+      {dialogueOpen && (
+        <DialogueBox
+          name={def.name}
+          theme={def.theme}
+          personality={def.personality}
+          text={state.dialogue}
+          friendship={state.friendship}
+          friendshipLevel={state.friendshipLevel}
+          hasQuest={Boolean(quest) && !state.questDone}
+          onQuest={() => setQuestOpen(true)}
+          onClose={() => setDialogueOpen(false)}
+        />
+      )}
+
+      {questOpen && quest && (
+        <QuestPopup
+          title={quest.title}
+          detail={quest.detail}
+          reward={quest.reward}
+          done={state.questDone}
+          onAccept={completeQuest}
+          onClose={() => setQuestOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** RPG-style dialogue box. Reusable for any speaker. */
+export function DialogueBox({
+  name,
+  theme,
+  personality,
+  text,
+  friendship,
+  friendshipLevel,
+  hasQuest,
+  onQuest,
+  onClose,
+}: {
+  name: string;
+  theme: string;
+  personality: string;
+  text: string;
+  friendship: number;
+  friendshipLevel: number;
+  hasQuest?: boolean;
+  onQuest?: () => void;
+  onClose: () => void;
+}) {
+  const typed = useTypewriter(text);
+  return (
+    <div className="animate-rise-in pointer-events-auto absolute inset-x-3 bottom-28 z-30">
+      <div className="glass-strong rune-ring rounded-2xl p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="gold-text font-display text-base leading-tight">{name}</p>
+            <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+              {theme} · {personality}
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+            aria-label="Close dialogue"
+          >
+            Close
+          </button>
+        </div>
+
+        <p className="mt-3 min-h-[3.5rem] text-sm leading-relaxed text-foreground">
+          {typed}
+          <span className="ml-0.5 animate-pulse">▌</span>
+        </p>
+
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex-1">
+            <p className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+              Friendship · Lv {friendshipLevel}
+            </p>
+            <Meter value={friendship} />
+          </div>
+          {hasQuest && <QuestButton onClick={onQuest}>View Quest</QuestButton>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuestPopup({
+  title,
+  detail,
+  reward,
+  done,
+  onAccept,
+  onClose,
+}: {
+  title: string;
+  detail: string;
+  reward: { xp: number; coins: number };
+  done: boolean;
+  onAccept: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="pointer-events-auto absolute inset-0 z-40 grid place-items-center px-6">
+      <button
+        className="absolute inset-0 bg-background/60 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-label="Dismiss quest"
+      />
+      <div className="animate-rise-in glass-strong rune-ring relative w-full max-w-sm rounded-3xl p-5">
+        <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
+          Companion Quest
+        </p>
+        <h3 className="gold-text font-display mt-1 text-xl">{title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p>
+        <p className="mt-3 text-xs text-foreground">
+          Reward · <span className="gold-text font-semibold">{reward.xp} XP</span> ·{" "}
+          <span className="gold-text font-semibold">{reward.coins} coins</span>
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <QuestButton variant="forest" onClick={onClose}>
+            Later
+          </QuestButton>
+          <QuestButton onClick={done ? onClose : onAccept}>
+            {done ? "Completed" : "Complete Quest"}
+          </QuestButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Keeps the companion pinned to the scene as the device moves. */
+function useSceneAnchor() {
+  const [offset, setOffset] = useState({ x: 0, y: 0, face: 0 });
+  const base = useRef<{ alpha: number; beta: number } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+    const onOrient = (e: DeviceOrientationEvent) => {
+      const alpha = e.alpha ?? 0;
+      const beta = e.beta ?? 0;
+      base.current ??= { alpha, beta };
+      let dA = alpha - base.current.alpha;
+      if (dA > 180) dA -= 360;
+      if (dA < -180) dA += 360;
+      const dB = beta - base.current.beta;
+      setOffset({
+        x: clamp(-dA * 6, 160),
+        y: clamp(dB * 4, 120),
+        face: clamp(dA * 0.6, 22),
+      });
+    };
+    window.addEventListener("deviceorientation", onOrient);
+    return () => window.removeEventListener("deviceorientation", onOrient);
+  }, []);
+
+  return offset;
+}
+
+function useTypewriter(text: string, speed = 18) {
+  const [shown, setShown] = useState("");
+  useEffect(() => {
+    setShown("");
+    let i = 0;
+    const id = setInterval(() => {
+      i += 1;
+      setShown(text.slice(0, i));
+      if (i >= text.length) clearInterval(id);
+    }, speed);
+    return () => clearInterval(id);
+  }, [text, speed]);
+  return shown;
+}
