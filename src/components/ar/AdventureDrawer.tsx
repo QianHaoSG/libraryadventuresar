@@ -62,11 +62,19 @@ export function AdventureDrawer() {
     setHeight(Math.min(maxHeight, Math.max(COLLAPSED, startRef.current.h + delta)));
   };
 
-  const onPointerUp = () => {
-    if (!startRef.current) return;
+  const onPointerUp = (e: React.PointerEvent) => {
+    const start = startRef.current;
+    if (!start) return;
     startRef.current = null;
     setDragging(false);
-    setHeight((h) => (h > (COLLAPSED + maxHeight) / 2.6 ? maxHeight : COLLAPSED));
+    (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+    const delta = start.y - e.clientY; // + = dragged up
+    if (Math.abs(delta) < 8) {
+      // treat as a tap
+      setHeight(start.h > COLLAPSED + 40 ? COLLAPSED : maxHeight);
+      return;
+    }
+    setHeight(delta > 0 ? maxHeight : COLLAPSED);
   };
 
   const toggle = () => setHeight((h) => (h > COLLAPSED + 40 ? COLLAPSED : maxHeight));
@@ -91,7 +99,7 @@ export function AdventureDrawer() {
         tabIndex={0}
         aria-label={open ? "Collapse adventure menu" : "Expand adventure menu"}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}
-        onClick={() => !open && toggle()}
+        
       >
         <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
         <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
