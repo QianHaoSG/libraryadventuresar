@@ -28,6 +28,7 @@ export function ARWorldNodes() {
     setClaimed((c) => [...c, n.id]);
     gainXp(n.reward.xp);
     gainCoins(n.reward.coins);
+    emitCompanionEvent({ type: n.event, label: n.label } as CompanionEvent);
     setToast(`${n.label} claimed · +${n.reward.xp} XP`);
     setTimeout(() => setToast(null), 2200);
   };
