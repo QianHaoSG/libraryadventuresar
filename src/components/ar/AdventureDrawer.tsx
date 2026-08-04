@@ -99,7 +99,7 @@ export function AdventureDrawer() {
         tabIndex={0}
         aria-label={open ? "Collapse adventure menu" : "Expand adventure menu"}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}
-        onClick={() => !open && toggle()}
+        
       >
         <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
         <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
