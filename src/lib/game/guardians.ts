@@ -1,0 +1,176 @@
+/**
+ * Guardian Battle engine — quiz-driven battles, pure logic.
+ */
+import type { KnowledgeCard, KnowledgeDomain } from "@/lib/knowledgeCards";
+import { LIBRARY_DEFS } from "@/lib/libraries";
+import { buildQuiz, isCorrect, type QuizQuestion } from "./quiz";
+import { readSlot, writeSlot } from "./storage";
+
+export type Guardian = {
+  id: string;
+  name: string;
+  library: string;
+  theme: string;
+  maxHp: number;
+  /** Domains the Guardian is weak against — matching cards deal bonus damage. */
+  weakness: KnowledgeDomain;
+  intro: string;
+  defeatLine: string;
+};
+
+const WEAKNESS: KnowledgeDomain[] = [
+  "History",
+  "Technology",
+  "Science",
+  "Fantasy",
+  "Nature",
+  "Languages",
+  "Business",
+  "Arts",
+];
+
+export const GUARDIANS: Guardian[] = LIBRARY_DEFS.map((lib, i) => ({
+  id: `guardian-${lib.id}`,
+  name: lib.guardianName,
+  library: lib.name,
+  theme: lib.theme,
+  maxHp: 400 + i * 60,
+  weakness: WEAKNESS[i % WEAKNESS.length]!,
+  intro: `${lib.guardianName} stirs within the ${lib.theme}. Answer well, Explorer.`,
+  defeatLine: `${lib.guardianName} bows. The ${lib.theme} is open to you.`,
+}));
+
+export function guardianForLibrary(library: string): Guardian {
+  return GUARDIANS.find((g) => g.library === library) ?? GUARDIANS[0]!;
+}
+
+export const BATTLE_QUESTIONS = 5;
+export const PLAYER_HP = 100;
+export const MISS_DAMAGE = 25;
+
+export type BattleLogEntry = { id: string; text: string; kind: "hit" | "miss" | "info" };
+
+export type BattleState = {
+  guardian: Guardian;
+  questions: QuizQuestion[];
+  index: number;
+  guardianHp: number;
+  playerHp: number;
+  deck: KnowledgeCard[];
+  usedCardIds: string[];
+  correct: number;
+  log: BattleLogEntry[];
+  status: "active" | "won" | "lost";
+};
+
+export function startBattle(guardian: Guardian, deck: KnowledgeCard[]): BattleState {
+  const domains = deck.map((c) => c.domain);
+  return {
+    guardian,
+    questions: buildQuiz(BATTLE_QUESTIONS, domains),
+    index: 0,
+    guardianHp: guardian.maxHp,
+    playerHp: PLAYER_HP,
+    deck,
+    usedCardIds: [],
+    correct: 0,
+    log: [{ id: "intro", text: guardian.intro, kind: "info" }],
+    status: "active",
+  };
+}
+
+/** Damage a card deals, including the genre/domain match bonus. */
+export function cardDamage(card: KnowledgeCard, guardian: Guardian) {
+  const matched = card.domain === guardian.weakness;
+  const base = Math.round(card.knowledgePower / 3) + card.cardLevel * 5;
+  return { damage: matched ? Math.round(base * 1.5) : base, matched };
+}
+
+export function answerQuestion(
+  state: BattleState,
+  card: KnowledgeCard,
+  choiceIndex: number,
+): BattleState {
+  if (state.status !== "active") return state;
+  const question = state.questions[state.index];
+  if (!question) return state;
+
+  const correct = isCorrect(question, choiceIndex);
+  const { damage, matched } = cardDamage(card, state.guardian);
+  const log: BattleLogEntry[] = [...state.log];
+
+  let guardianHp = state.guardianHp;
+  let playerHp = state.playerHp;
+
+  if (correct) {
+    guardianHp = Math.max(0, guardianHp - damage);
+    log.push({
+      id: `${question.id}-hit`,
+      text: `${card.cardName} strikes for ${damage}${matched ? " (genre match!)" : ""}.`,
+      kind: "hit",
+    });
+  } else {
+    playerHp = Math.max(0, playerHp - MISS_DAMAGE);
+    log.push({
+      id: `${question.id}-miss`,
+      text: `Wrong. ${question.explanation} You lose ${MISS_DAMAGE} resolve.`,
+      kind: "miss",
+    });
+  }
+
+  const index = state.index + 1;
+  const outOfQuestions = index >= state.questions.length;
+  const status: BattleState["status"] =
+    guardianHp <= 0 ? "won" : playerHp <= 0 || outOfQuestions ? "lost" : "active";
+
+  if (status === "won") log.push({ id: "win", text: state.guardian.defeatLine, kind: "info" });
+  if (status === "lost")
+    log.push({ id: "lose", text: "The Guardian holds. Strengthen your deck and return.", kind: "info" });
+
+  return {
+    ...state,
+    index,
+    guardianHp,
+    playerHp,
+    correct: state.correct + (correct ? 1 : 0),
+    usedCardIds: [...state.usedCardIds, card.cardId],
+    log,
+    status,
+  };
+}
+
+export function battleRewards(state: BattleState) {
+  if (state.status !== "won") return { xp: 10, coins: 5, reputation: 2 };
+  return {
+    xp: 60 + state.correct * 15,
+    coins: 30 + state.correct * 8,
+    reputation: 12 + state.correct * 2,
+  };
+}
+
+/* ------------------------------ persistence ------------------------------ */
+
+export type BattleRecord = { wins: number; losses: number; lastFought: string | null };
+export type BattleStore = { byGuardian: Record<string, BattleRecord> };
+
+export function loadBattleStore(): BattleStore {
+  return readSlot<BattleStore>("battles", { byGuardian: {} });
+}
+
+export function saveBattleStore(store: BattleStore) {
+  writeSlot("battles", store);
+}
+
+export function recordBattle(store: BattleStore, guardianId: string, won: boolean): BattleStore {
+  const prev = store.byGuardian[guardianId] ?? { wins: 0, losses: 0, lastFought: null };
+  return {
+    byGuardian: {
+      ...store.byGuardian,
+      [guardianId]: {
+        wins: prev.wins + (won ? 1 : 0),
+        losses: prev.losses + (won ? 0 : 1),
+        lastFought: new Date().toISOString(),
+      },
+    },
+  };
+}
