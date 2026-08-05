@@ -6,10 +6,13 @@ import { Companion } from "@/components/ar/Companion";
 import { HUD } from "@/components/ar/HUD";
 import { AdventurePanel } from "@/components/ar/AdventurePanel";
 import { LibraryDiscovery } from "@/components/ar/LibraryDiscovery";
+import { LibraryAmbience } from "@/components/ar/LibraryAmbience";
+import { SecretQuestLayer } from "@/components/ar/SecretQuestLayer";
 import { CompanionProvider } from "@/hooks/useCompanion";
 import { LibraryProvider } from "@/hooks/useLibrary";
 import { PlayerProvider } from "@/hooks/usePlayer";
 import { GameProvider } from "@/hooks/useGame";
+import { SecretQuestProvider } from "@/hooks/useSecretQuest";
 import { AchievementToast } from "@/components/panels/AchievementToast";
 
 
@@ -41,21 +44,24 @@ function Index() {
       <CompanionProvider>
         <LibraryProvider>
           <GameProvider>
-          <main className="relative h-[100dvh] w-full overflow-hidden select-none">
-            <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
-            <ARCamera />
-            <ARWorldNodes />
-            <Companion />
-            <HUD />
-            <AdventurePanel />
-            <LibraryDiscovery />
-            <AchievementToast />
-            <AdventureDrawer />
-          </main>
+            <SecretQuestProvider>
+              <main className="relative h-[100dvh] w-full overflow-hidden select-none">
+                <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
+                <ARCamera />
+                <LibraryAmbience />
+                <ARWorldNodes />
+                <Companion />
+                <HUD />
+                <AdventurePanel />
+                <LibraryDiscovery />
+                <AchievementToast />
+                <SecretQuestLayer />
+                <AdventureDrawer />
+              </main>
+            </SecretQuestProvider>
           </GameProvider>
         </LibraryProvider>
       </CompanionProvider>
     </PlayerProvider>
   );
 }
-
