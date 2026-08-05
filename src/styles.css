@@ -47,6 +47,7 @@
   --color-cream: var(--cream);
   --color-ember: var(--ember);
   --color-arcane: var(--arcane);
+  --color-secret: var(--secret);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -119,6 +120,8 @@
   --gradient-parchment: linear-gradient(150deg, oklch(0.3 0.05 58 / 92%), oklch(0.2 0.04 55 / 94%));
   --shadow-rune: 0 12px 34px -12px oklch(0.1 0.03 55 / 85%);
   --glow-gold: 0 0 22px oklch(0.79 0.135 84 / 45%);
+  --secret: oklch(0.7 0.13 300);
+  --gradient-secret: linear-gradient(135deg, oklch(0.82 0.09 300), oklch(0.62 0.16 300) 55%, var(--arcane));
 }
 
 .dark {
@@ -269,4 +272,234 @@
     background: linear-gradient(100deg, transparent, oklch(1 0 0 / 28%), transparent);
     animation: shimmer-sweep 3.2s ease-in-out infinite;
   }
+}
+
+/* --------------------------- Phase 14 immersion --------------------------- */
+
+@keyframes book-float {
+  0% {
+    opacity: 0;
+    transform: translateY(0) rotate(-8deg);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-70vh) rotate(14deg);
+  }
+}
+
+@keyframes aura-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.08);
+    filter: brightness(1.25);
+  }
+}
+
+@keyframes title-in {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.4em;
+    transform: translateY(12px);
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+    letter-spacing: 0.02em;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ambient-wash {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes whisper-in {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes iris-open {
+  0% {
+    clip-path: circle(0% at 50% 50%);
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(150% at 50% 50%);
+    opacity: 1;
+  }
+}
+
+@keyframes secret-breathe {
+  0%,
+  100% {
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.26;
+  }
+}
+
+@keyframes companion-look {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg);
+  }
+  80% {
+    transform: rotate(-7deg);
+  }
+  90% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes companion-wave {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(-10deg) translateY(-6px);
+  }
+  60% {
+    transform: rotate(10deg) translateY(-6px);
+  }
+}
+
+@keyframes reward-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@utility animate-book-float {
+  animation: book-float 6s ease-in-out both;
+}
+
+@utility animate-aura {
+  animation: aura-pulse 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@utility animate-title-in {
+  animation: title-in 4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@utility animate-ambient {
+  background: radial-gradient(
+    90% 60% at 50% 85%,
+    oklch(0.79 0.135 84 / 22%),
+    transparent 70%
+  );
+  animation: ambient-wash 6s ease-in-out infinite;
+}
+
+@utility animate-whisper-in {
+  animation: whisper-in 1.1s ease-out both;
+}
+
+@utility animate-iris {
+  background: radial-gradient(
+    80% 60% at 50% 45%,
+    oklch(0.32 0.09 300 / 65%),
+    oklch(0.14 0.03 58) 75%
+  );
+  animation: iris-open 1.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+@utility animate-look-around {
+  animation: companion-look 7s ease-in-out infinite;
+}
+
+@utility animate-wave {
+  animation: companion-wave 1.2s ease-in-out 2;
+}
+
+@utility animate-reward-burst {
+  animation: reward-burst 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@utility secret-text {
+  background: var(--gradient-secret);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility secret-ring {
+  border: 1px solid oklch(0.72 0.11 300 / 55%);
+  box-shadow: 0 0 24px oklch(0.6 0.14 300 / 35%);
+}
+
+@utility secret-veil {
+  background: radial-gradient(
+    120% 80% at 50% 30%,
+    oklch(0.45 0.14 300 / 30%),
+    transparent 65%
+  );
+  animation: secret-breathe 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes companion-idle {
+  0%,
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  35% {
+    transform: translateY(-8px) scale(1.03) rotate(-4deg);
+  }
+  65% {
+    transform: translateY(-6px) scale(1.02) rotate(4deg);
+  }
+}
+
+@utility animate-companion-idle {
+  animation: companion-idle 6s ease-in-out infinite;
+  will-change: transform;
 }

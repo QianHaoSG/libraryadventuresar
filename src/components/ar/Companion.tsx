@@ -58,7 +58,10 @@ export function Companion({ size = 96 }: { size?: number }) {
         <button
           onClick={() => (dialogueOpen ? setDialogueOpen(false) : speakIdle())}
           aria-label={`Talk to ${def.name}`}
-          className="animate-float-soft pointer-events-auto grid place-items-center transition-transform duration-200 active:scale-95"
+          className={cn(
+            "pointer-events-auto grid place-items-center transition-transform duration-200 active:scale-95",
+            mood === "idle" ? "animate-companion-idle" : "animate-float-soft",
+          )}
         >
           {/* ground shadow keeps the sprite grounded in the scene */}
           <span
@@ -68,7 +71,7 @@ export function Companion({ size = 96 }: { size?: number }) {
           <span
             className={cn(
               "animate-pulse-glow grid place-items-center overflow-hidden rounded-full ring-2 ring-[var(--gold)]/50",
-              mood === "celebrate" && "animate-rise-in",
+              mood === "celebrate" && "animate-wave",
             )}
             style={{
               width: size,

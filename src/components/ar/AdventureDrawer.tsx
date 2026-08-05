@@ -24,6 +24,9 @@ import { CollectionPanel } from "@/components/panels/CollectionPanel";
 import { DeckPanel } from "@/components/panels/DeckPanel";
 import { BattlePanel } from "@/components/panels/BattlePanel";
 import { PassportPanel } from "@/components/panels/PassportPanel";
+import { SecretPanel } from "@/components/panels/SecretPanel";
+import { useSecretQuest } from "@/hooks/useSecretQuest";
+import { Eye } from "lucide-react";
 
 const TABS = [
   { id: "explore", label: "Explore", icon: Compass },
@@ -40,7 +43,10 @@ const TABS = [
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
-type TabId = (typeof TABS)[number]["id"];
+/** Appended only once the Secret Questline has awoken. Never shown before. */
+const SECRET_TAB = { id: "secret", label: "???", icon: Eye } as const;
+
+type TabId = (typeof TABS)[number]["id"] | typeof SECRET_TAB.id;
 
 
 const HANDLE_HEIGHT = 52; // drag handle + label
@@ -53,6 +59,8 @@ export function AdventureDrawer() {
   const [height, setHeight] = useState(MIN_COLLAPSED);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<TabId>("explore");
+  const { visible: secretVisible } = useSecretQuest();
+  const tabs = secretVisible ? [...TABS, SECRET_TAB] : TABS;
   const startRef = useRef<{ y: number; h: number } | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
 
@@ -141,7 +149,7 @@ export function AdventureDrawer() {
       {/* Tab rail — always visible, stretches with the viewport */}
       <div ref={railRef} className="shrink-0 px-3 pb-2">
         <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
-          {TABS.map(({ id, label, icon: Icon }) => {
+          {tabs.map(({ id, label, icon: Icon }) => {
             const active = tab === id && open;
             return (
               <button
@@ -155,6 +163,7 @@ export function AdventureDrawer() {
                   active
                     ? "gold-fill shadow-[var(--glow-gold)]"
                     : "glass-panel text-muted-foreground",
+                  id === "secret" && !active && "secret-ring secret-text",
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -183,6 +192,7 @@ export function AdventureDrawer() {
             {tab === "achievements" && <AchievementsPanel />}
             {tab === "shop" && <ShopPanel />}
             {tab === "settings" && <SettingsPanel />}
+            {tab === "secret" && secretVisible && <SecretPanel />}
           </div>
         )}
       </div>
