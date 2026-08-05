@@ -102,7 +102,7 @@ type GameContextValue = {
   achievements: AchievementView[];
   achievementCompletion: { unlocked: number; total: number; percent: number };
   shop: ShopStore;
-  purchase: (id: string) => { ok: boolean; reason?: string };
+  purchase: (id: string) => { ok: boolean; reason?: string | undefined };
   equip: (id: string) => void;
   equipped: (kind: CosmeticKind) => Cosmetic;
   celebration: AchievementDef | null;
@@ -340,7 +340,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         title: `Defeated ${guardian.name}`,
         text: `Today you defeated ${guardian.name} of ${guardian.library}.`,
         library: guardian.library,
-        at: record.lastFought ?? undefined,
+        ...(record.lastFought ? { at: record.lastFought } : {}),
         dedupeKey: `guardian-${guardian.id}`,
       });
     }
