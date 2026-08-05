@@ -117,9 +117,9 @@ export function AdventureDrawer() {
         </p>
       </div>
 
-      {/* Tab rail — always visible */}
-      <div className="scroll-hidden shrink-0 overflow-x-auto px-3 pb-2">
-        <div className="flex gap-2">
+      {/* Tab rail — always visible, stretches with the viewport */}
+      <div ref={railRef} className="shrink-0 px-3 pb-2">
+        <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
           {TABS.map(({ id, label, icon: Icon }) => {
             const active = tab === id && open;
             return (
@@ -130,14 +130,16 @@ export function AdventureDrawer() {
                   if (!open) setHeight(maxHeight);
                 }}
                 className={cn(
-                  "flex shrink-0 flex-col items-center gap-1 rounded-2xl px-3.5 py-2 transition-all duration-250 active:scale-95",
+                  "flex w-full min-w-0 flex-col items-center gap-1 rounded-2xl px-1.5 py-2 transition-all duration-250 active:scale-95",
                   active
                     ? "gold-fill shadow-[var(--glow-gold)]"
                     : "glass-panel text-muted-foreground",
                 )}
               >
-                <Icon className="h-4 w-4" />
-                <span className="text-[10px] font-semibold tracking-wide">{label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="w-full truncate text-center text-[10px] font-semibold tracking-wide">
+                  {label}
+                </span>
               </button>
             );
           })}
@@ -147,9 +149,12 @@ export function AdventureDrawer() {
       {/* Panel content */}
       <div className="scroll-hidden min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {open && (
-          <div key={tab} className="animate-rise-in">
+          <div key={tab} className="animate-rise-in mx-auto w-full max-w-3xl">
             {tab === "explore" && <ExplorePanel />}
             {tab === "collection" && <CollectionPanel />}
+            {tab === "deck" && <DeckPanel />}
+            {tab === "battle" && <BattlePanel />}
+            {tab === "passport" && <PassportPanel />}
             {tab === "profile" && <ProfilePanel />}
             {tab === "journal" && <JournalPanel />}
             {tab === "map" && <MapPanel />}
@@ -158,6 +163,7 @@ export function AdventureDrawer() {
           </div>
         )}
       </div>
+
     </div>
   );
 }
