@@ -131,10 +131,7 @@ export function JournalPanel() {
         <StatPill label="Milestones" value={counts.achievements ?? 0} />
       </div>
 
-      <SectionTitle
-        title={active?.label ?? "Full Timeline"}
-        hint={<BookOpen className="h-3.5 w-3.5" /> ? undefined : undefined}
-      />
+      <SectionTitle title={active?.label ?? "Full Timeline"} />
       <JournalTimeline section={section} />
     </div>
   );
