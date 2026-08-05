@@ -18,7 +18,10 @@ export type SaveSlot =
   | "quests"
   | "journal"
   | "tree"
-  | "secrets";
+  | "secrets"
+  | "explorer"
+  | "achievements"
+  | "shop";
 
 export function slotKey(slot: SaveSlot) {
   return `${SAVE_NAMESPACE}:${slot}:v${SAVE_VERSION}`;
