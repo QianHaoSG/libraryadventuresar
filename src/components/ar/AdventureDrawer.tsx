@@ -3,33 +3,43 @@ import {
   Backpack,
   BookOpen,
   Compass,
+  Layers,
   Map as MapIcon,
   Settings as SettingsIcon,
+  Stamp,
+  Swords,
   Trophy,
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   AchievementsPanel,
-  CollectionPanel,
   ExplorePanel,
   JournalPanel,
   MapPanel,
   ProfilePanel,
   SettingsPanel,
 } from "@/components/panels/Panels";
+import { CollectionPanel } from "@/components/panels/CollectionPanel";
+import { DeckPanel } from "@/components/panels/DeckPanel";
+import { BattlePanel } from "@/components/panels/BattlePanel";
+import { PassportPanel } from "@/components/panels/PassportPanel";
 
 const TABS = [
   { id: "explore", label: "Explore", icon: Compass },
-  { id: "collection", label: "Collection", icon: Backpack },
+  { id: "collection", label: "Cards", icon: Backpack },
+  { id: "deck", label: "Deck", icon: Layers },
+  { id: "battle", label: "Battle", icon: Swords },
+  { id: "passport", label: "Passport", icon: Stamp },
   { id: "profile", label: "Profile", icon: UserRound },
   { id: "journal", label: "Journal", icon: BookOpen },
   { id: "map", label: "Map", icon: MapIcon },
-  { id: "achievements", label: "Achievements", icon: Trophy },
+  { id: "achievements", label: "Awards", icon: Trophy },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
+
 
 const COLLAPSED = 116; // px visible when closed
 const EXPANDED_RATIO = 0.82;
