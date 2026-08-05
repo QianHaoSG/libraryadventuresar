@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bird, Bot, Flame, PawPrint, Shell, Sparkles, Worm } from "lucide-react";
+import { Bird, Bot, Deer, Flame, PawPrint, Shell, Sparkles, Worm } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCompanion } from "@/hooks/useCompanion";
 import type { CompanionKind } from "@/lib/companions";
@@ -13,7 +13,10 @@ const ICONS: Record<CompanionKind, LucideIcon> = {
   fox: PawPrint,
   turtle: Shell,
   bookworm: Worm,
+  lion: PawPrint,
+  deer: Deer,
 };
+
 
 /** World anchor (percentage of the viewport) the companion is pinned to. */
 const ANCHOR = { left: 26, top: 62 };
