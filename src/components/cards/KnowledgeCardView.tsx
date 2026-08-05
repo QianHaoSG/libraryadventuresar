@@ -15,9 +15,9 @@ export function KnowledgeCardView({
   onClick,
 }: {
   card: KnowledgeCard;
-  compact?: boolean;
-  selected?: boolean;
-  badge?: string;
+  compact?: boolean | undefined;
+  selected?: boolean | undefined;
+  badge?: string | undefined;
   onClick?: (card: KnowledgeCard) => void;
 }) {
   const owned = isOwned(card);
