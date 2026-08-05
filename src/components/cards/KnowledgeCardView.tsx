@@ -1,5 +1,6 @@
 import { Lock, Sparkles } from "lucide-react";
 import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
+import { isNewCard, isOwned, isUpgraded } from "@/lib/game/collection";
 import { cn } from "@/lib/utils";
 
 /**
@@ -9,24 +10,41 @@ import { cn } from "@/lib/utils";
 export function KnowledgeCardView({
   card,
   compact,
+  selected,
+  badge,
   onClick,
 }: {
   card: KnowledgeCard;
   compact?: boolean;
+  selected?: boolean;
+  badge?: string;
   onClick?: (card: KnowledgeCard) => void;
 }) {
-  const owned = card.collectionStatus !== "unowned";
+  const owned = isOwned(card);
   const style = RARITY_STYLE[card.rarity];
+
+  const tag = badge ?? (!owned ? "Locked" : isNewCard(card) ? "New" : isUpgraded(card) ? "Upgraded" : null);
 
   return (
     <button
       onClick={() => onClick?.(card)}
       className={cn(
-        "glass-panel w-full overflow-hidden rounded-2xl p-3 text-left transition-all duration-300 active:scale-[0.98]",
+        "glass-panel relative w-full overflow-hidden rounded-2xl p-3 text-left transition-all duration-300 active:scale-[0.98]",
         !owned && "opacity-55",
+        selected && "rune-ring",
       )}
       style={{ boxShadow: owned ? `0 0 0 1px ${style.ring}` : undefined }}
     >
+      {tag && (
+        <span
+          className={cn(
+            "absolute top-2 right-2 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase",
+            tag === "Locked" ? "glass-panel text-muted-foreground" : "gold-fill",
+          )}
+        >
+          {tag}
+        </span>
+      )}
       <div className="flex items-start gap-3">
         <span
           className="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
@@ -39,7 +57,7 @@ export function KnowledgeCardView({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-foreground">{card.cardName}</p>
+          <p className="truncate pr-14 text-sm font-semibold text-foreground">{card.cardName}</p>
           <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
             {card.rarity} · {card.domain} · Lv {card.cardLevel}
           </p>
