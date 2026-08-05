@@ -1,10 +1,12 @@
 import { LIBRARIES } from "@/lib/profile";
 import owlArt from "@/assets/companions/owl.png.asset.json";
-import robotArt from "@/assets/companions/robot.png.asset.json";
+import robotArt from "@/assets/companions/bot.png.asset.json";
 import dragonArt from "@/assets/companions/dragon.png.asset.json";
 import foxArt from "@/assets/companions/fox.png.asset.json";
-import lionArt from "@/assets/companions/lion.jpg.asset.json";
-import deerArt from "@/assets/companions/deer.jpg.asset.json";
+import lionArt from "@/assets/companions/lion.png.asset.json";
+import turtleArt from "@/assets/companions/turtle.png.asset.json";
+import bookwormArt from "@/assets/companions/bookworm.png.asset.json";
+import otterArt from "@/assets/companions/otter.png.asset.json";
 
 export type CompanionKind =
   | "owl"
@@ -14,7 +16,7 @@ export type CompanionKind =
   | "turtle"
   | "bookworm"
   | "lion"
-  | "deer";
+  | "otter";
 
 export type CompanionQuest = {
   id: string;
@@ -168,6 +170,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     personality: "Slow, warm, endlessly encouraging",
     theme: "Mossy Reading Pond",
     aura: "linear-gradient(150deg, var(--forest), var(--forest-deep) 60%, var(--bark))",
+    art: turtleArt.url,
     greetings: ["Take your time. The story waits for you, always."],
     idleLines: ["A page a day still finishes a mountain.", "Breathe. Then turn the page."],
     cardLines: ["A card, gently earned. Those last the longest."],
@@ -190,6 +193,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     personality: "Bright, chatty, hopelessly curious",
     theme: "Glass Canopy",
     aura: "linear-gradient(150deg, var(--gold-soft), var(--arcane) 65%, var(--forest-deep))",
+    art: bookwormArt.url,
     greetings: ["Up here the light falls like a spotlight. Perform! (Quietly.)"],
     idleLines: ["I ate a footnote once. Delicious context.", "New shelf, new universe."],
     cardLines: ["Glimmering! Add it, add it, add it!"],
@@ -234,14 +238,14 @@ export const COMPANION_DEFS: CompanionDef[] = [
     ],
   },
   {
-    id: "starlight-deer",
-    name: "Lumina the Starlight Deer",
-    kind: "deer",
+    id: "starlight-otter",
+    name: "Nerissa the Tidecall Otter",
+    kind: "otter",
     library: "Punggol Regional Library",
     personality: "Gentle, dreamy, quietly magical",
     theme: "Dreaming Constellations",
     aura: "linear-gradient(150deg, var(--arcane), var(--gold-soft) 60%, var(--forest-deep))",
-    art: deerArt.url,
+    art: otterArt.url,
     greetings: [
       "The stars above Punggol lean closer when you read.",
       "Follow softly — every constellation is an unfinished tale.",
@@ -255,7 +259,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     celebrateLines: ["The whole sky is smiling for you."],
     quests: [
       {
-        id: "q-deer-1",
+        id: "q-otter-1",
         title: "Constellation Walk",
         detail: "Collect three Story Spirits across the AR world.",
         reward: { xp: 55, coins: 30 },
