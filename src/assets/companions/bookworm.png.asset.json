@@ -1,11 +1,11 @@
 {
-  "version": 1,
   "asset_id": "cb40f1c7-07b0-4d07-bc32-1a47cf7e484f",
-  "project_id": "b92700aa-a1ca-4024-ba41-6268012f7a4f",
-  "url": "/__l5e/assets-v1/cb40f1c7-07b0-4d07-bc32-1a47cf7e484f/bookworm.png",
-  "r2_key": "a/v1/b92700aa-a1ca-4024-ba41-6268012f7a4f/cb40f1c7-07b0-4d07-bc32-1a47cf7e484f/bookworm.png",
-  "original_filename": "bookworm.png",
-  "size": 815512,
   "content_type": "image/png",
-  "created_at": "2026-08-05T04:39:41Z"
+  "created_at": "2026-08-05T04:39:41Z",
+  "original_filename": "bookworm.png",
+  "project_id": "9283d76a-7186-40f5-9abd-a4434703e2cb",
+  "r2_key": "a/v1/9283d76a-7186-40f5-9abd-a4434703e2cb/cb40f1c7-07b0-4d07-bc32-1a47cf7e484f/bookworm.png",
+  "size": 815512,
+  "url": "/__l5e/assets-v1/cb40f1c7-07b0-4d07-bc32-1a47cf7e484f/bookworm.png",
+  "version": 1
 }
