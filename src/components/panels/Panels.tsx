@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Lock, Sparkles, Star } from "lucide-react";
+import { Check, Lock, Sparkles } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { COMPANIONS, LIBRARIES, RANKS, rankFor, xpProgress } from "@/lib/profile";
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
@@ -76,49 +76,6 @@ export function ExplorePanel() {
           </div>
         </div>
       </RuneCard>
-    </div>
-  );
-}
-
-const RARITY_STYLE: Record<string, string> = {
-  common: "text-muted-foreground",
-  rare: "text-[color:var(--arcane)]",
-  epic: "text-[color:var(--ember)]",
-  legendary: "gold-text",
-};
-
-export function CollectionPanel() {
-  const { profile } = usePlayer();
-  if (!profile) return null;
-  const owned = profile.cards.filter((c) => c.owned).length;
-
-  return (
-    <div className="space-y-4">
-      <SectionTitle title="Card Collection" hint={`${owned}/${profile.cards.length} discovered`} />
-      <div className="grid grid-cols-2 gap-2.5">
-        {profile.cards.map((c) => (
-          <RuneCard key={c.id} glow={c.owned} className={cn(!c.owned && "opacity-55")}>
-            <div className="flex h-28 flex-col justify-between">
-              <div
-                className="grid h-10 w-10 place-items-center rounded-xl"
-                style={{ background: c.owned ? "var(--gradient-gold)" : "var(--gradient-forest)" }}
-              >
-                {c.owned ? (
-                  <Star className="h-5 w-5 text-primary-foreground" />
-                ) : (
-                  <Lock className="h-4 w-4 text-primary" />
-                )}
-              </div>
-              <div>
-                <p className="text-xs leading-tight font-semibold">{c.name}</p>
-                <p className={cn("mt-1 text-[10px] uppercase", RARITY_STYLE[c.rarity])}>
-                  {c.rarity} · {c.element}
-                </p>
-              </div>
-            </div>
-          </RuneCard>
-        ))}
-      </div>
     </div>
   );
 }
