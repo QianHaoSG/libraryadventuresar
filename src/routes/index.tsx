@@ -33,15 +33,20 @@ function Index() {
   return (
     <PlayerProvider>
       <CompanionProvider>
-        <main className="relative h-[100dvh] w-full overflow-hidden select-none">
-          <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
-          <ARCamera />
-          <ARWorldNodes />
-          <Companion />
-          <HUD />
-          <AdventureDrawer />
-        </main>
+        <LibraryProvider>
+          <main className="relative h-[100dvh] w-full overflow-hidden select-none">
+            <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
+            <ARCamera />
+            <ARWorldNodes />
+            <Companion />
+            <HUD />
+            <AdventurePanel />
+            <LibraryDiscovery />
+            <AdventureDrawer />
+          </main>
+        </LibraryProvider>
       </CompanionProvider>
     </PlayerProvider>
   );
 }
+
