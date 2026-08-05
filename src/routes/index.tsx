@@ -9,6 +9,7 @@ import { LibraryDiscovery } from "@/components/ar/LibraryDiscovery";
 import { CompanionProvider } from "@/hooks/useCompanion";
 import { LibraryProvider } from "@/hooks/useLibrary";
 import { PlayerProvider } from "@/hooks/usePlayer";
+import { GameProvider } from "@/hooks/useGame";
 
 
 export const Route = createFileRoute("/")({
@@ -38,6 +39,7 @@ function Index() {
     <PlayerProvider>
       <CompanionProvider>
         <LibraryProvider>
+          <GameProvider>
           <main className="relative h-[100dvh] w-full overflow-hidden select-none">
             <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
             <ARCamera />
@@ -48,6 +50,7 @@ function Index() {
             <LibraryDiscovery />
             <AdventureDrawer />
           </main>
+          </GameProvider>
         </LibraryProvider>
       </CompanionProvider>
     </PlayerProvider>

@@ -1,0 +1,209 @@
+import { useMemo, useState } from "react";
+import { Shield, Swords, Heart } from "lucide-react";
+import { usePlayer } from "@/hooks/usePlayer";
+import { useGame } from "@/hooks/useGame";
+import { useLibrary } from "@/hooks/useLibrary";
+import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { Meter, QuestButton, RuneCard, SectionTitle } from "@/components/ar/Primitives";
+import {
+  answerQuestion,
+  battleRewards,
+  cardDamage,
+  guardianForLibrary,
+  startBattle,
+  type BattleState,
+} from "@/lib/game/guardians";
+import type { KnowledgeCard } from "@/lib/knowledgeCards";
+import { cn } from "@/lib/utils";
+
+export function BattlePanel() {
+  const { profile, gainXp, gainCoins } = usePlayer();
+  const { notify } = useLibrary();
+  const { deckStats, recordEvent, battles, logBattle } = useGame();
+  const [battle, setBattle] = useState<BattleState | null>(null);
+  const [pickedCard, setPickedCard] = useState<KnowledgeCard | null>(null);
+  const [rewarded, setRewarded] = useState(false);
+
+  const library = profile?.currentLibrary ?? "";
+  const guardian = useMemo(() => guardianForLibrary(library), [library]);
+  const record = battles.byGuardian[guardian.id];
+
+  const begin = () => {
+    if (!deckStats.isComplete) return;
+    setBattle(startBattle(guardian, deckStats.cards));
+    setPickedCard(deckStats.cards[0] ?? null);
+    setRewarded(false);
+  };
+
+  const finish = (state: BattleState) => {
+    if (rewarded) return;
+    setRewarded(true);
+    const reward = battleRewards(state);
+    gainXp(reward.xp);
+    gainCoins(reward.coins);
+    recordEvent(library, { type: "reputation", amount: reward.reputation });
+    if (state.status === "won") recordEvent(library, { type: "guardian-defeated" });
+    logBattle(guardian.id, state.status === "won");
+    notify(state.status === "won" ? "Guardian Defeated" : "The Guardian Endures");
+  };
+
+  const answer = (choiceIndex: number) => {
+    if (!battle || !pickedCard) return;
+    const next = answerQuestion(battle, pickedCard, choiceIndex);
+    setBattle(next);
+    setPickedCard(next.deck[next.index % next.deck.length] ?? null);
+    if (next.status !== "active") finish(next);
+  };
+
+  const question = battle?.questions[battle.index] ?? null;
+
+  return (
+    <div className="space-y-4">
+      <SectionTitle title="Guardian Battle" hint={library} />
+
+      <RuneCard glow>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-display gold-text text-lg">{guardian.name}</p>
+            <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+              {guardian.theme} · Weak to {guardian.weakness}
+            </p>
+          </div>
+          <Shield className="h-6 w-6 shrink-0 text-primary" />
+        </div>
+        {record && (
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            {record.wins} victories · {record.losses} defeats
+          </p>
+        )}
+
+        {battle ? (
+          <div className="mt-3 space-y-2">
+            <div>
+              <p className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground uppercase">
+                <span>Guardian</span>
+                <span className="tabular-nums">
+                  {battle.guardianHp}/{guardian.maxHp}
+                </span>
+              </p>
+              <Meter value={battle.guardianHp} max={guardian.maxHp} />
+            </div>
+            <div>
+              <p className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground uppercase">
+                <span className="flex items-center gap-1">
+                  <Heart className="h-3 w-3" /> Resolve
+                </span>
+                <span className="tabular-nums">{battle.playerHp}/100</span>
+              </p>
+              <Meter value={battle.playerHp} max={100} />
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted-foreground">{guardian.intro}</p>
+        )}
+
+        {!battle && (
+          <div className="mt-3">
+            {deckStats.isComplete ? (
+              <QuestButton onClick={begin}>
+                <span className="flex items-center gap-1.5">
+                  <Swords className="h-3.5 w-3.5" /> Challenge the Guardian
+                </span>
+              </QuestButton>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">
+                Build a full Knowledge Deck ({deckStats.slotsLeft} slots left) in the Deck tab to
+                challenge this Guardian.
+              </p>
+            )}
+          </div>
+        )}
+      </RuneCard>
+
+      {battle && battle.status === "active" && question && (
+        <>
+          <SectionTitle title="Choose your card" hint={`Round ${battle.index + 1}/${battle.questions.length}`} />
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {battle.deck.map((card) => {
+              const { damage, matched } = cardDamage(card, guardian);
+              return (
+                <KnowledgeCardView
+                  key={card.cardId}
+                  card={card}
+                  compact
+                  selected={pickedCard?.cardId === card.cardId}
+                  badge={`${damage}${matched ? " ★" : ""}`}
+                  onClick={() => setPickedCard(card)}
+                />
+              );
+            })}
+          </div>
+
+          <RuneCard>
+            <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+              {question.domain} · Difficulty {question.difficulty}
+            </p>
+            <p className="mt-1.5 text-sm font-semibold">{question.prompt}</p>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {question.choices.map((choice, i) => (
+                <button
+                  key={choice}
+                  onClick={() => answer(i)}
+                  className="glass-panel w-full rounded-xl px-3 py-2.5 text-left text-sm transition-all active:scale-[0.98] hover:brightness-125"
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
+          </RuneCard>
+        </>
+      )}
+
+      {battle && battle.status !== "active" && (
+        <RuneCard glow={battle.status === "won"}>
+          <p className="font-display gold-text text-lg">
+            {battle.status === "won" ? "Victory!" : "The Guardian Holds"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {battle.correct}/{battle.questions.length} answered correctly.
+          </p>
+          <p className="mt-1 text-[11px] text-primary">
+            +{battleRewards(battle).xp} XP · +{battleRewards(battle).coins} coins · +
+            {battleRewards(battle).reputation} reputation
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <QuestButton onClick={begin}>Fight again</QuestButton>
+            <QuestButton variant="forest" onClick={() => setBattle(null)}>
+              Leave the hall
+            </QuestButton>
+          </div>
+        </RuneCard>
+      )}
+
+      {battle && battle.log.length > 0 && (
+        <RuneCard>
+          <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+            Battle log
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {[...battle.log].reverse().map((entry, i) => (
+              <li
+                key={`${entry.id}-${i}`}
+                className={cn(
+                  "text-[11px]",
+                  entry.kind === "hit"
+                    ? "text-primary"
+                    : entry.kind === "miss"
+                      ? "text-[color:var(--ember)]"
+                      : "text-muted-foreground",
+                )}
+              >
+                {entry.text}
+              </li>
+            ))}
+          </ul>
+        </RuneCard>
+      )}
+    </div>
+  );
+}

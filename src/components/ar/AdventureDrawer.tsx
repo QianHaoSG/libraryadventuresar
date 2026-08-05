@@ -3,52 +3,81 @@ import {
   Backpack,
   BookOpen,
   Compass,
+  Layers,
   Map as MapIcon,
   Settings as SettingsIcon,
+  Stamp,
+  Swords,
   Trophy,
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   AchievementsPanel,
-  CollectionPanel,
   ExplorePanel,
   JournalPanel,
   MapPanel,
   ProfilePanel,
   SettingsPanel,
 } from "@/components/panels/Panels";
+import { CollectionPanel } from "@/components/panels/CollectionPanel";
+import { DeckPanel } from "@/components/panels/DeckPanel";
+import { BattlePanel } from "@/components/panels/BattlePanel";
+import { PassportPanel } from "@/components/panels/PassportPanel";
 
 const TABS = [
   { id: "explore", label: "Explore", icon: Compass },
-  { id: "collection", label: "Collection", icon: Backpack },
+  { id: "collection", label: "Cards", icon: Backpack },
+  { id: "deck", label: "Deck", icon: Layers },
+  { id: "battle", label: "Battle", icon: Swords },
+  { id: "passport", label: "Passport", icon: Stamp },
   { id: "profile", label: "Profile", icon: UserRound },
   { id: "journal", label: "Journal", icon: BookOpen },
   { id: "map", label: "Map", icon: MapIcon },
-  { id: "achievements", label: "Achievements", icon: Trophy },
+  { id: "achievements", label: "Awards", icon: Trophy },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
-const COLLAPSED = 116; // px visible when closed
+
+const HANDLE_HEIGHT = 52; // drag handle + label
+const MIN_COLLAPSED = 116;
 const EXPANDED_RATIO = 0.82;
 
 export function AdventureDrawer() {
   const [maxHeight, setMaxHeight] = useState(620);
-  const [height, setHeight] = useState(COLLAPSED);
+  const [collapsed, setCollapsed] = useState(MIN_COLLAPSED);
+  const [height, setHeight] = useState(MIN_COLLAPSED);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<TabId>("explore");
   const startRef = useRef<{ y: number; h: number } | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
 
+  // The rail wraps on narrow screens — keep the collapsed drawer tall enough
+  // to always show every tab, whatever the display size is.
   useEffect(() => {
-    const measure = () => setMaxHeight(Math.round(window.innerHeight * EXPANDED_RATIO));
+    const measure = () => {
+      setMaxHeight(Math.round(window.innerHeight * EXPANDED_RATIO));
+      const rail = railRef.current?.offsetHeight ?? 0;
+      setCollapsed(Math.max(MIN_COLLAPSED, HANDLE_HEIGHT + rail + 8));
+    };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro && railRef.current) ro.observe(railRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      ro?.disconnect();
+    };
   }, []);
 
-  const open = height > COLLAPSED + 40;
+  // Keep the closed drawer snapped to the measured collapsed height.
+  useEffect(() => {
+    setHeight((h) => (h > MIN_COLLAPSED + 40 ? h : collapsed));
+  }, [collapsed]);
+
+  const open = height > collapsed + 40;
 
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { y: e.clientY, h: height };
@@ -59,7 +88,7 @@ export function AdventureDrawer() {
   const onPointerMove = (e: React.PointerEvent) => {
     if (!startRef.current) return;
     const delta = startRef.current.y - e.clientY;
-    setHeight(Math.min(maxHeight, Math.max(COLLAPSED, startRef.current.h + delta)));
+    setHeight(Math.min(maxHeight, Math.max(collapsed, startRef.current.h + delta)));
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -71,13 +100,13 @@ export function AdventureDrawer() {
     const delta = start.y - e.clientY; // + = dragged up
     if (Math.abs(delta) < 8) {
       // treat as a tap
-      setHeight(start.h > COLLAPSED + 40 ? COLLAPSED : maxHeight);
+      setHeight(start.h > collapsed + 40 ? collapsed : maxHeight);
       return;
     }
-    setHeight(delta > 0 ? maxHeight : COLLAPSED);
+    setHeight(delta > 0 ? maxHeight : collapsed);
   };
 
-  const toggle = () => setHeight((h) => (h > COLLAPSED + 40 ? COLLAPSED : maxHeight));
+  const toggle = () => setHeight((h) => (h > collapsed + 40 ? collapsed : maxHeight));
 
   return (
     <div
@@ -107,9 +136,9 @@ export function AdventureDrawer() {
         </p>
       </div>
 
-      {/* Tab rail — always visible */}
-      <div className="scroll-hidden shrink-0 overflow-x-auto px-3 pb-2">
-        <div className="flex gap-2">
+      {/* Tab rail — always visible, stretches with the viewport */}
+      <div ref={railRef} className="shrink-0 px-3 pb-2">
+        <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
           {TABS.map(({ id, label, icon: Icon }) => {
             const active = tab === id && open;
             return (
@@ -120,14 +149,16 @@ export function AdventureDrawer() {
                   if (!open) setHeight(maxHeight);
                 }}
                 className={cn(
-                  "flex shrink-0 flex-col items-center gap-1 rounded-2xl px-3.5 py-2 transition-all duration-250 active:scale-95",
+                  "flex w-full min-w-0 flex-col items-center gap-1 rounded-2xl px-1.5 py-2 transition-all duration-250 active:scale-95",
                   active
                     ? "gold-fill shadow-[var(--glow-gold)]"
                     : "glass-panel text-muted-foreground",
                 )}
               >
-                <Icon className="h-4 w-4" />
-                <span className="text-[10px] font-semibold tracking-wide">{label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="w-full truncate text-center text-[10px] font-semibold tracking-wide">
+                  {label}
+                </span>
               </button>
             );
           })}
@@ -137,9 +168,12 @@ export function AdventureDrawer() {
       {/* Panel content */}
       <div className="scroll-hidden min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {open && (
-          <div key={tab} className="animate-rise-in">
+          <div key={tab} className="animate-rise-in mx-auto w-full max-w-3xl">
             {tab === "explore" && <ExplorePanel />}
             {tab === "collection" && <CollectionPanel />}
+            {tab === "deck" && <DeckPanel />}
+            {tab === "battle" && <BattlePanel />}
+            {tab === "passport" && <PassportPanel />}
             {tab === "profile" && <ProfilePanel />}
             {tab === "journal" && <JournalPanel />}
             {tab === "map" && <MapPanel />}
@@ -148,6 +182,7 @@ export function AdventureDrawer() {
           </div>
         )}
       </div>
+
     </div>
   );
 }

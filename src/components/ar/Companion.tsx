@@ -14,7 +14,7 @@ const ICONS: Record<CompanionKind, LucideIcon> = {
   turtle: Shell,
   bookworm: Worm,
   lion: PawPrint,
-  deer: Sparkles,
+  otter: Sparkles,
 };
 
 
