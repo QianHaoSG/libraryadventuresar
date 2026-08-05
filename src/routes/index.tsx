@@ -4,8 +4,12 @@ import { ARWorldNodes } from "@/components/ar/ARWorldNodes";
 import { AdventureDrawer } from "@/components/ar/AdventureDrawer";
 import { Companion } from "@/components/ar/Companion";
 import { HUD } from "@/components/ar/HUD";
+import { AdventurePanel } from "@/components/ar/AdventurePanel";
+import { LibraryDiscovery } from "@/components/ar/LibraryDiscovery";
 import { CompanionProvider } from "@/hooks/useCompanion";
+import { LibraryProvider } from "@/hooks/useLibrary";
 import { PlayerProvider } from "@/hooks/usePlayer";
+
 
 export const Route = createFileRoute("/")({
   head: () => ({
