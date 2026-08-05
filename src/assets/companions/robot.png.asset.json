@@ -1,11 +1,11 @@
 {
-  "version": 1,
   "asset_id": "eb214a82-0268-4ea1-81dd-47474f91d5d9",
-  "project_id": "72ccdcd8-0990-44ea-867c-8448a8cc6071",
-  "url": "/__l5e/assets-v1/eb214a82-0268-4ea1-81dd-47474f91d5d9/robot.png",
-  "r2_key": "a/v1/72ccdcd8-0990-44ea-867c-8448a8cc6071/eb214a82-0268-4ea1-81dd-47474f91d5d9/robot.png",
-  "original_filename": "robot.png",
-  "size": 1239808,
   "content_type": "image/png",
-  "created_at": "2026-08-05T00:48:09Z"
+  "created_at": "2026-08-05T00:48:09Z",
+  "original_filename": "robot.png",
+  "project_id": "b92700aa-a1ca-4024-ba41-6268012f7a4f",
+  "r2_key": "a/v1/b92700aa-a1ca-4024-ba41-6268012f7a4f/eb214a82-0268-4ea1-81dd-47474f91d5d9/robot.png",
+  "size": 1239808,
+  "url": "/__l5e/assets-v1/eb214a82-0268-4ea1-81dd-47474f91d5d9/robot.png",
+  "version": 1
 }
