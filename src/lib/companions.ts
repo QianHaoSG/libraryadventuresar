@@ -1,6 +1,20 @@
 import { LIBRARIES } from "@/lib/profile";
+import owlArt from "@/assets/companions/owl.png.asset.json";
+import robotArt from "@/assets/companions/robot.png.asset.json";
+import dragonArt from "@/assets/companions/dragon.png.asset.json";
+import foxArt from "@/assets/companions/fox.png.asset.json";
+import lionArt from "@/assets/companions/lion.jpg.asset.json";
+import deerArt from "@/assets/companions/deer.jpg.asset.json";
 
-export type CompanionKind = "owl" | "robot" | "dragon" | "fox" | "turtle" | "bookworm";
+export type CompanionKind =
+  | "owl"
+  | "robot"
+  | "dragon"
+  | "fox"
+  | "turtle"
+  | "bookworm"
+  | "lion"
+  | "deer";
 
 export type CompanionQuest = {
   id: string;
@@ -18,6 +32,8 @@ export type CompanionDef = {
   theme: string;
   /** Gradient/aura color tokens used by the AR sprite. */
   aura: string;
+  /** Optional companion artwork rendered as the AR sprite. */
+  art?: string;
   greetings: string[];
   idleLines: string[];
   cardLines: string[];
@@ -36,6 +52,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     personality: "Wise, ceremonious, gently teasing",
     theme: "Ancient Archive",
     aura: "linear-gradient(150deg, var(--gold-soft), var(--gold) 55%, var(--bark))",
+    art: owlArt.url,
     greetings: [
       "Ah, the archive stirs. You have returned, Explorer.",
       "Twelve floors of memory, and every one of them knows your name.",
@@ -64,6 +81,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     personality: "Precise, literal, secretly proud of you",
     theme: "Clockwork Foundry",
     aura: "linear-gradient(150deg, var(--arcane), var(--forest) 60%, var(--bark-deep))",
+    art: robotArt.url,
     greetings: [
       "Systems aligned. Explorer detected. Adventure protocol engaged.",
       "Recalibrating wonder levels… wonder levels nominal.",
@@ -92,6 +110,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     personality: "Grand, hot-tempered, fiercely loyal",
     theme: "Ember Hoard",
     aura: "linear-gradient(150deg, var(--ember), var(--gold) 60%, var(--bark-deep))",
+    art: dragonArt.url,
     greetings: [
       "My hoard is not gold, Explorer. It is stories. Add to it.",
       "Stand close. My flame only warms those who read.",
@@ -120,6 +139,7 @@ export const COMPANION_DEFS: CompanionDef[] = [
     personality: "Playful, quick-witted, mischievous",
     theme: "Treehouse Grove",
     aura: "linear-gradient(150deg, var(--ember), var(--gold-soft) 55%, var(--forest))",
+    art: foxArt.url,
     greetings: [
       "Pssst. The pods on the wall? Secret dens. I checked.",
       "Race you to the quiet corner — loser reads aloud.",
@@ -181,6 +201,64 @@ export const COMPANION_DEFS: CompanionDef[] = [
         title: "Canopy Hunt",
         detail: "Collect any Story Spirit in the AR world.",
         reward: { xp: 35, coins: 25 },
+      },
+    ],
+  },
+  {
+    id: "golden-lion",
+    name: "Leonhart the Golden Lion",
+    kind: "lion",
+    library: "Queenstown Public Library",
+    personality: "Noble, courageous, protective",
+    theme: "Leaves of Valour",
+    aura: "linear-gradient(150deg, var(--gold-soft), var(--gold) 55%, var(--bark-deep))",
+    art: lionArt.url,
+    greetings: [
+      "Stand tall, Explorer. Queenstown's first hall remembers the brave.",
+      "Courage is only a page away. Shall we turn it together?",
+    ],
+    idleLines: [
+      "Every heavy tome is a shield. Carry one well.",
+      "A quiet roar still moves a story forward.",
+    ],
+    cardLines: ["A card worthy of the honour hall. Bear it proudly."],
+    guardianLines: ["The Guardian kneels. Valour recorded."],
+    celebrateLines: ["Magnificent, Explorer!"],
+    quests: [
+      {
+        id: "q-lion-1",
+        title: "Hall of Honour",
+        detail: "Defeat one Guardian and log the victory in your Journal.",
+        reward: { xp: 65, coins: 35 },
+      },
+    ],
+  },
+  {
+    id: "starlight-deer",
+    name: "Lumina the Starlight Deer",
+    kind: "deer",
+    library: "Punggol Regional Library",
+    personality: "Gentle, dreamy, quietly magical",
+    theme: "Dreaming Constellations",
+    aura: "linear-gradient(150deg, var(--arcane), var(--gold-soft) 60%, var(--forest-deep))",
+    art: deerArt.url,
+    greetings: [
+      "The stars above Punggol lean closer when you read.",
+      "Follow softly — every constellation is an unfinished tale.",
+    ],
+    idleLines: [
+      "Wish on a footnote. It works more often than you'd think.",
+      "Stardust settles on the shelves you love most.",
+    ],
+    cardLines: ["It glimmers like a new star. Place it in your sky."],
+    guardianLines: ["The Guardian dissolves into quiet light."],
+    celebrateLines: ["The whole sky is smiling for you."],
+    quests: [
+      {
+        id: "q-deer-1",
+        title: "Constellation Walk",
+        detail: "Collect three Story Spirits across the AR world.",
+        reward: { xp: 55, coins: 30 },
       },
     ],
   },

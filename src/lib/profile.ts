@@ -58,6 +58,8 @@ export const LIBRARIES = [
   "library@orchard",
   "Woodlands Regional Library",
   "National Library, Bugis",
+  "Queenstown Public Library",
+  "Punggol Regional Library",
 ];
 
 export const COMPANIONS = [
