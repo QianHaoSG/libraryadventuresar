@@ -6,20 +6,20 @@ import {
   Layers,
   Map as MapIcon,
   Settings as SettingsIcon,
+  ShoppingBag,
+  Sprout,
   Stamp,
   Swords,
   Trophy,
   UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  AchievementsPanel,
-  ExplorePanel,
-  JournalPanel,
-  MapPanel,
-  ProfilePanel,
-  SettingsPanel,
-} from "@/components/panels/Panels";
+import { ExplorePanel, MapPanel, SettingsPanel } from "@/components/panels/Panels";
+import { ProfilePanel } from "@/components/panels/ProfilePanel";
+import { JournalPanel } from "@/components/panels/JournalPanel";
+import { TreePanel } from "@/components/panels/TreePanel";
+import { AchievementsPanel } from "@/components/panels/AchievementsPanel";
+import { ShopPanel } from "@/components/panels/ShopPanel";
 import { CollectionPanel } from "@/components/panels/CollectionPanel";
 import { DeckPanel } from "@/components/panels/DeckPanel";
 import { BattlePanel } from "@/components/panels/BattlePanel";
@@ -33,8 +33,10 @@ const TABS = [
   { id: "passport", label: "Passport", icon: Stamp },
   { id: "profile", label: "Profile", icon: UserRound },
   { id: "journal", label: "Journal", icon: BookOpen },
+  { id: "tree", label: "Tree", icon: Sprout },
   { id: "map", label: "Map", icon: MapIcon },
   { id: "achievements", label: "Awards", icon: Trophy },
+  { id: "shop", label: "Shop", icon: ShoppingBag },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
@@ -176,8 +178,10 @@ export function AdventureDrawer() {
             {tab === "passport" && <PassportPanel />}
             {tab === "profile" && <ProfilePanel />}
             {tab === "journal" && <JournalPanel />}
+            {tab === "tree" && <TreePanel />}
             {tab === "map" && <MapPanel />}
             {tab === "achievements" && <AchievementsPanel />}
+            {tab === "shop" && <ShopPanel />}
             {tab === "settings" && <SettingsPanel />}
           </div>
         )}
