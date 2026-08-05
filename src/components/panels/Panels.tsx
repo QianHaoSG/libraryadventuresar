@@ -80,88 +80,6 @@ export function ExplorePanel() {
   );
 }
 
-export function ProfilePanel() {
-  const { profile, update } = usePlayer();
-  if (!profile) return null;
-  const { pct } = xpProgress(profile.xp);
-
-  return (
-    <div className="space-y-4">
-      <SectionTitle title="Explorer Profile" />
-      <RuneCard glow>
-        <input
-          value={profile.explorerName}
-          onChange={(e) => update((p) => ({ ...p, explorerName: e.target.value }))}
-          aria-label="Explorer name"
-          className="font-display gold-text w-full bg-transparent text-xl outline-none"
-        />
-        <p className="mt-1 text-[11px] text-muted-foreground">{profile.rank}</p>
-        <div className="mt-3">
-          <Meter value={pct} />
-        </div>
-      </RuneCard>
-
-      <div className="grid grid-cols-2 gap-2.5">
-        <StatPill label="XP" value={profile.xp} />
-        <StatPill label="Coins" value={profile.coins} />
-        <StatPill label="Companion" value={profile.companion} />
-        <StatPill label="Daily Streak" value={`${profile.streak.count} days`} />
-      </div>
-
-      <SectionTitle title="Knowledge Tree" />
-      <div className="space-y-2.5">
-        {profile.knowledgeTree.map((n) => (
-          <RuneCard key={n.id}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{n.name}</p>
-                <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
-                  {n.branch} branch · Lv {n.level}/{n.maxLevel}
-                </p>
-              </div>
-              <QuestButton
-                onClick={() =>
-                  update((p) => ({
-                    ...p,
-                    knowledgeTree: p.knowledgeTree.map((k) =>
-                      k.id === n.id ? { ...k, level: Math.min(k.maxLevel, k.level + 1) } : k,
-                    ),
-                  }))
-                }
-              >
-                Grow
-              </QuestButton>
-            </div>
-            <div className="mt-2.5">
-              <Meter value={n.level} max={n.maxLevel} />
-            </div>
-          </RuneCard>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function JournalPanel() {
-  const { profile } = usePlayer();
-  if (!profile) return null;
-  return (
-    <div className="space-y-4">
-      <SectionTitle title="Adventure Journal" hint={`${profile.journal.length} entries`} />
-      <div className="space-y-2.5">
-        {profile.journal.map((j) => (
-          <RuneCard key={j.id}>
-            <p className="text-sm leading-relaxed">{j.text}</p>
-            <p className="mt-2 text-[10px] text-muted-foreground">
-              {new Date(j.at).toLocaleString()}
-            </p>
-          </RuneCard>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function MapPanel() {
   const { profile, update } = usePlayer();
   if (!profile) return null;
@@ -198,44 +116,6 @@ export function MapPanel() {
             </RuneCard>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-export function AchievementsPanel() {
-  const { profile } = usePlayer();
-  if (!profile) return null;
-  const unlocked = profile.achievements.filter((a) => a.unlocked).length;
-  return (
-    <div className="space-y-4">
-      <SectionTitle
-        title="Achievements"
-        hint={`${unlocked}/${profile.achievements.length} unlocked`}
-      />
-      <div className="space-y-2.5">
-        {profile.achievements.map((a) => (
-          <RuneCard key={a.id} glow={a.unlocked} className={cn(!a.unlocked && "opacity-60")}>
-            <div className="flex items-center gap-3">
-              <div
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
-                style={{
-                  background: a.unlocked ? "var(--gradient-gold)" : "var(--gradient-forest)",
-                }}
-              >
-                {a.unlocked ? (
-                  <Check className="h-4 w-4 text-primary-foreground" />
-                ) : (
-                  <Lock className="h-3.5 w-3.5 text-primary" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{a.name}</p>
-                <p className="text-[11px] text-muted-foreground">{a.detail}</p>
-              </div>
-            </div>
-          </RuneCard>
-        ))}
       </div>
     </div>
   );

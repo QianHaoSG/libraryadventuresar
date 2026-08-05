@@ -1,0 +1,270 @@
+import { useMemo, useState } from "react";
+import { Coins, Flame, Shield, Sparkles, Swords, UserRound } from "lucide-react";
+import { usePlayer } from "@/hooks/usePlayer";
+import { useGame } from "@/hooks/useGame";
+import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
+import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { xpProgress, nextRank } from "@/lib/profile";
+import { GUARDIANS } from "@/lib/game/guardians";
+import { isOwned } from "@/lib/game/collection";
+import { cosmeticsOfKind, type CosmeticKind } from "@/lib/game/shop";
+import { cn } from "@/lib/utils";
+
+/**
+ * Explorer Profile — reusable across the drawer, overlays and future systems.
+ * `compact` renders the banner + identity only.
+ */
+export function ExplorerProfile({ compact }: { compact?: boolean }) {
+  const { profile } = usePlayer();
+  const { stats, explorer, equipped, treeSummary } = useGame();
+  if (!profile) return null;
+
+  const banner = equipped("banner");
+  const frame = equipped("frame");
+  const title = equipped("title");
+  const background = equipped("background");
+
+  const { pct, into, need } = xpProgress(profile.xp);
+  const upcoming = nextRank(profile.xp);
+  const name = explorer.explorerName?.trim() || profile.explorerName;
+
+  return (
+    <div className="space-y-3">
+      <div
+        className="relative overflow-hidden rounded-3xl p-4"
+        style={{ background: background.preview }}
+      >
+        <div className="absolute inset-x-0 top-0 h-20 opacity-90" style={{ background: banner.preview }} />
+        <div className="relative flex items-center gap-3 pt-8">
+          <div
+            className="animate-pulse-glow grid h-16 w-16 shrink-0 place-items-center rounded-2xl"
+            style={{ background: frame.preview, boxShadow: `0 0 0 2px ${frame.accent ?? "var(--gold)"}` }}
+          >
+            <UserRound className="h-8 w-8 text-primary-foreground" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-display gold-text truncate text-xl">{name}</p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {title.name} · {profile.rank}
+            </p>
+            <p className="truncate text-[10px] text-muted-foreground">{profile.currentLibrary}</p>
+          </div>
+        </div>
+
+        <div className="glass-strong relative mt-3 rounded-2xl px-3 py-2.5">
+          <div className="flex items-center justify-between text-[10px] tracking-[0.14em] uppercase">
+            <span className="text-muted-foreground">XP {profile.xp}</span>
+            <span className="flex items-center gap-1 text-primary">
+              <Flame className="h-3 w-3" /> {profile.streak.count}d streak
+            </span>
+          </div>
+          <div className="mt-2">
+            <Meter value={pct} />
+          </div>
+          <p className="mt-1.5 text-[10px] text-muted-foreground">
+            {upcoming ? `${need - into} XP to ${upcoming.title}` : "Highest rank attained"}
+          </p>
+        </div>
+      </div>
+
+      {!compact && (
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <StatPill label="Coins" value={profile.coins} />
+          <StatPill label="Companion" value={profile.companion} />
+          <StatPill label="Streak" value={`${profile.streak.count} days`} />
+          <StatPill label="Collection" value={`${stats.collectionCompletion}%`} />
+          <StatPill label="Guardian Wins" value={stats.guardianWins} />
+          <StatPill label="Libraries Cleared" value={`${stats.librariesCleared}/${stats.librariesTotal}`} />
+          <StatPill label="Primary Domain" value={treeSummary.primary?.domain ?? "—"} />
+          <StatPill label="Knowledge" value={`${treeSummary.overall}%`} />
+          <StatPill label="Deck Power" value={stats.deckPower} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ProfilePanel() {
+  const { profile } = usePlayer();
+  const { stats, explorer, setExplorer, collection, shop, equip, equipped } = useGame();
+  const [editing, setEditing] = useState<"card" | "guardian" | null>(null);
+
+  const ownedCards = useMemo(() => collection.filter(isOwned), [collection]);
+  const favouriteCard = useMemo(
+    () => ownedCards.find((c) => c.cardId === explorer.favouriteCardId) ?? null,
+    [ownedCards, explorer.favouriteCardId],
+  );
+  const favouriteGuardian = useMemo(
+    () => GUARDIANS.find((g) => g.id === explorer.favouriteGuardianId) ?? null,
+    [explorer.favouriteGuardianId],
+  );
+
+  if (!profile) return null;
+
+  return (
+    <div className="space-y-4">
+      <SectionTitle title="Explorer Profile" hint={`${stats.cardsCollected} cards`} />
+      <ExplorerProfile />
+
+      <SectionTitle title="Identity" hint="Saved on this device" />
+      <RuneCard glow>
+        <label className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+          Explorer name
+        </label>
+        <input
+          value={explorer.explorerName ?? profile.explorerName}
+          onChange={(e) => setExplorer({ explorerName: e.target.value })}
+          aria-label="Explorer name"
+          className="font-display gold-text mt-1 w-full bg-transparent text-xl outline-none"
+        />
+      </RuneCard>
+
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <RuneCard>
+          <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+            Favourite Knowledge Card
+          </p>
+          <div className="mt-2">
+            {favouriteCard ? (
+              <KnowledgeCardView card={favouriteCard} compact />
+            ) : (
+              <p className="text-[11px] text-muted-foreground">None chosen yet.</p>
+            )}
+          </div>
+          <div className="mt-2.5">
+            <QuestButton
+              variant="forest"
+              onClick={() => setEditing(editing === "card" ? null : "card")}
+            >
+              {editing === "card" ? "Close" : "Choose card"}
+            </QuestButton>
+          </div>
+          {editing === "card" && (
+            <div className="scroll-hidden mt-3 max-h-64 space-y-2 overflow-y-auto">
+              {ownedCards.length === 0 && (
+                <p className="text-[11px] text-muted-foreground">Collect a card first.</p>
+              )}
+              {ownedCards.map((c) => (
+                <KnowledgeCardView
+                  key={c.cardId}
+                  card={c}
+                  compact
+                  selected={c.cardId === explorer.favouriteCardId}
+                  onClick={() => {
+                    setExplorer({ favouriteCardId: c.cardId });
+                    setEditing(null);
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </RuneCard>
+
+        <RuneCard>
+          <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+            Favourite Guardian Card
+          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <span
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+              style={{ background: "var(--gradient-forest)" }}
+            >
+              <Shield className="h-5 w-5 text-primary" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">
+                {favouriteGuardian?.name ?? "None chosen yet"}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {favouriteGuardian?.library ?? "Pick a Guardian you have faced"}
+              </p>
+            </div>
+          </div>
+          <div className="mt-2.5">
+            <QuestButton
+              variant="forest"
+              onClick={() => setEditing(editing === "guardian" ? null : "guardian")}
+            >
+              {editing === "guardian" ? "Close" : "Choose guardian"}
+            </QuestButton>
+          </div>
+          {editing === "guardian" && (
+            <div className="scroll-hidden mt-3 max-h-64 space-y-2 overflow-y-auto">
+              {GUARDIANS.map((g) => (
+                <button
+                  key={g.id}
+                  onClick={() => {
+                    setExplorer({ favouriteGuardianId: g.id });
+                    setEditing(null);
+                  }}
+                  className={cn(
+                    "glass-panel w-full rounded-xl px-3 py-2 text-left transition-all active:scale-[0.98]",
+                    g.id === explorer.favouriteGuardianId && "rune-ring",
+                  )}
+                >
+                  <p className="truncate text-sm font-semibold">{g.name}</p>
+                  <p className="truncate text-[10px] text-muted-foreground">{g.library}</p>
+                </button>
+              ))}
+            </div>
+          )}
+        </RuneCard>
+      </div>
+
+      <SectionTitle title="Appearance" hint="Owned cosmetics" />
+      <div className="space-y-2.5">
+        {(["banner", "frame", "title", "background"] as CosmeticKind[]).map((kind) => (
+          <RuneCard key={kind}>
+            <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+              {kind === "frame" ? "Avatar frame" : kind}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {cosmeticsOfKind(kind)
+                .filter((c) => shop.owned.includes(c.id))
+                .map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => equip(c.id)}
+                    className={cn(
+                      "flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+                      equipped(kind).id === c.id ? "gold-fill" : "glass-panel text-muted-foreground",
+                    )}
+                  >
+                    <span className="h-3.5 w-3.5 rounded-full" style={{ background: c.preview }} />
+                    {c.name}
+                  </button>
+                ))}
+            </div>
+          </RuneCard>
+        ))}
+      </div>
+
+      <SectionTitle title="Statistics" />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <StatPill label="Books Scanned" value={stats.booksScanned} />
+        <StatPill label="Challenges" value={stats.challengesCompleted} />
+        <StatPill label="Cards Collected" value={`${stats.cardsCollected}/${stats.cardsTotal}`} />
+        <StatPill label="Legendary Cards" value={stats.legendaryCards} />
+        <StatPill label="Deck Power" value={stats.deckPower} />
+        <StatPill label="Libraries Visited" value={stats.librariesVisited} />
+        <StatPill label="Libraries Cleared" value={stats.librariesCleared} />
+        <StatPill label="Guardian Win Rate" value={`${stats.guardianWinRate}%`} />
+      </div>
+
+      <RuneCard>
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <Coins className="h-3.5 w-3.5 text-primary" /> {profile.coins} coins
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Swords className="h-3.5 w-3.5 text-primary" /> {stats.guardianWins}W /{" "}
+            {stats.guardianLosses}L
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> {stats.totalReputation} reputation
+          </span>
+        </div>
+      </RuneCard>
+    </div>
+  );
+}

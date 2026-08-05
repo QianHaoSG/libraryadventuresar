@@ -10,6 +10,7 @@ import { CompanionProvider } from "@/hooks/useCompanion";
 import { LibraryProvider } from "@/hooks/useLibrary";
 import { PlayerProvider } from "@/hooks/usePlayer";
 import { GameProvider } from "@/hooks/useGame";
+import { AchievementToast } from "@/components/panels/AchievementToast";
 
 
 export const Route = createFileRoute("/")({
@@ -48,6 +49,7 @@ function Index() {
             <HUD />
             <AdventurePanel />
             <LibraryDiscovery />
+            <AchievementToast />
             <AdventureDrawer />
           </main>
           </GameProvider>
