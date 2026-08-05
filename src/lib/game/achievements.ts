@@ -358,7 +358,7 @@ export function saveAchievements(store: AchievementStore) {
   writeSlot("achievements", store);
 }
 
-export type AchievementView = AchievementDef & {
+export type AchievementView = Omit<AchievementDef, "value"> & {
   value: number;
   progress: number;
   unlocked: boolean;
