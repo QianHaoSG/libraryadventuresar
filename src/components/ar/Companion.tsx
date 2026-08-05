@@ -67,7 +67,7 @@ export function Companion({ size = 96 }: { size?: number }) {
           />
           <span
             className={cn(
-              "animate-pulse-glow grid place-items-center rounded-full",
+              "animate-pulse-glow grid place-items-center overflow-hidden rounded-full ring-2 ring-[var(--gold)]/50",
               mood === "celebrate" && "animate-rise-in",
             )}
             style={{
@@ -78,11 +78,21 @@ export function Companion({ size = 96 }: { size?: number }) {
               transition: "transform 300ms ease-out",
             }}
           >
-            <Icon
-              className="text-primary-foreground"
-              style={{ width: size * 0.42, height: size * 0.42 }}
-            />
+            {def.art ? (
+              <img
+                src={def.art}
+                alt={def.name}
+                className="h-full w-full object-cover"
+                draggable={false}
+              />
+            ) : (
+              <Icon
+                className="text-primary-foreground"
+                style={{ width: size * 0.42, height: size * 0.42 }}
+              />
+            )}
           </span>
+
           {mood === "celebrate" && (
             <Sparkles className="text-gold absolute -top-3 -right-2 h-6 w-6 animate-ping" />
           )}
