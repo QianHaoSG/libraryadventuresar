@@ -25,6 +25,7 @@ export function HUD() {
               Explorer Rank
             </p>
             <p className="gold-text truncate text-sm font-semibold">{profile.rank}</p>
+            <p className="truncate text-[10px] text-muted-foreground">{profile.currentLibrary}</p>
           </div>
         </div>
 
