@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "A camera-first fantasy RPG layered over Singapore's public libraries. Quests, companions, cards and ranks.",
+          "Turn Singapore public libraries into magical AR adventure zones. Become a Library Explorer, collect cards, grow your knowledge tree and rank up.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
