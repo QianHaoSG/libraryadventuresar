@@ -74,7 +74,7 @@ export function AdventureDrawer() {
 
   // Keep the closed drawer snapped to the measured collapsed height.
   useEffect(() => {
-    setHeight((h) => (h > MIN_collapsed + 40 ? h : collapsed));
+    setHeight((h) => (h > MIN_COLLAPSED + 40 ? h : collapsed));
   }, [collapsed]);
 
   const open = height > collapsed + 40;
