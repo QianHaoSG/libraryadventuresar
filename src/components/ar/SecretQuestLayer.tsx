@@ -31,7 +31,7 @@ export function SecretQuestLayer() {
       {store.stage === "whispers" && (
         <button
           onClick={nextWhisper}
-          className="animate-whisper-in pointer-events-auto absolute inset-x-6 top-[26%] z-40 text-center"
+          className="animate-whisper-in pointer-events-auto absolute inset-x-6 top-[19%] z-40 text-center"
         >
           <p className="secret-text font-display text-lg leading-snug">{whisper}</p>
           <p className="mt-2 text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
@@ -45,7 +45,7 @@ export function SecretQuestLayer() {
           <button
             onClick={() => setClueOpen(true)}
             aria-label="Follow the whisper"
-            className="animate-pulse-glow pointer-events-auto absolute top-[22%] right-4 z-40 grid h-12 w-12 place-items-center rounded-full"
+            className="animate-pulse-glow pointer-events-auto absolute top-[19%] right-4 z-40 grid h-12 w-12 place-items-center rounded-full"
             style={{ background: "var(--gradient-secret)" }}
           >
             <Eye className="h-5 w-5 text-primary-foreground" />
