@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BookOpen, Feather } from "lucide-react";
+import { Feather } from "lucide-react";
 import { useGame } from "@/hooks/useGame";
 import { RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import {
