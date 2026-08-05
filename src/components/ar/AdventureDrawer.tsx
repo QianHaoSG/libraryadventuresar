@@ -41,24 +41,43 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 
-const COLLAPSED = 116; // px visible when closed
+const HANDLE_HEIGHT = 52; // drag handle + label
+const MIN_COLLAPSED = 116;
 const EXPANDED_RATIO = 0.82;
 
 export function AdventureDrawer() {
   const [maxHeight, setMaxHeight] = useState(620);
-  const [height, setHeight] = useState(COLLAPSED);
+  const [collapsed, setCollapsed] = useState(MIN_COLLAPSED);
+  const [height, setHeight] = useState(MIN_COLLAPSED);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<TabId>("explore");
   const startRef = useRef<{ y: number; h: number } | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
 
+  // The rail wraps on narrow screens — keep the collapsed drawer tall enough
+  // to always show every tab, whatever the display size is.
   useEffect(() => {
-    const measure = () => setMaxHeight(Math.round(window.innerHeight * EXPANDED_RATIO));
+    const measure = () => {
+      setMaxHeight(Math.round(window.innerHeight * EXPANDED_RATIO));
+      const rail = railRef.current?.offsetHeight ?? 0;
+      setCollapsed(Math.max(MIN_COLLAPSED, HANDLE_HEIGHT + rail + 8));
+    };
     measure();
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro && railRef.current) ro.observe(railRef.current);
+    return () => {
+      window.removeEventListener("resize", measure);
+      ro?.disconnect();
+    };
   }, []);
 
-  const open = height > COLLAPSED + 40;
+  // Keep the closed drawer snapped to the measured collapsed height.
+  useEffect(() => {
+    setHeight((h) => (h > MIN_collapsed + 40 ? h : collapsed));
+  }, [collapsed]);
+
+  const open = height > collapsed + 40;
 
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { y: e.clientY, h: height };
@@ -69,7 +88,7 @@ export function AdventureDrawer() {
   const onPointerMove = (e: React.PointerEvent) => {
     if (!startRef.current) return;
     const delta = startRef.current.y - e.clientY;
-    setHeight(Math.min(maxHeight, Math.max(COLLAPSED, startRef.current.h + delta)));
+    setHeight(Math.min(maxHeight, Math.max(collapsed, startRef.current.h + delta)));
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -81,13 +100,13 @@ export function AdventureDrawer() {
     const delta = start.y - e.clientY; // + = dragged up
     if (Math.abs(delta) < 8) {
       // treat as a tap
-      setHeight(start.h > COLLAPSED + 40 ? COLLAPSED : maxHeight);
+      setHeight(start.h > collapsed + 40 ? collapsed : maxHeight);
       return;
     }
-    setHeight(delta > 0 ? maxHeight : COLLAPSED);
+    setHeight(delta > 0 ? maxHeight : collapsed);
   };
 
-  const toggle = () => setHeight((h) => (h > COLLAPSED + 40 ? COLLAPSED : maxHeight));
+  const toggle = () => setHeight((h) => (h > collapsed + 40 ? collapsed : maxHeight));
 
   return (
     <div
