@@ -6,14 +6,21 @@ type ChromeValue = {
   hidden: boolean;
   setHidden: (v: boolean) => void;
   toggleHidden: () => void;
+  /** True while the adventure drawer is expanded over the screen. */
+  drawerOpen: boolean;
+  setDrawerOpen: (v: boolean) => void;
 };
 
 const ChromeContext = createContext<ChromeValue | null>(null);
 
 export function ChromeProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const toggleHidden = useCallback(() => setHidden((h) => !h), []);
-  const value = useMemo(() => ({ hidden, setHidden, toggleHidden }), [hidden, toggleHidden]);
+  const value = useMemo(
+    () => ({ hidden, setHidden, toggleHidden, drawerOpen, setDrawerOpen }),
+    [hidden, toggleHidden, drawerOpen],
+  );
   return <ChromeContext.Provider value={value}>{children}</ChromeContext.Provider>;
 }
 
@@ -23,6 +30,8 @@ export function useChrome(): ChromeValue {
       hidden: false,
       setHidden: () => {},
       toggleHidden: () => {},
+      drawerOpen: false,
+      setDrawerOpen: () => {},
     }
   );
 }
