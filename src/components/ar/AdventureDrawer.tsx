@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Backpack,
+  ChevronUp,
   BookOpen,
   Compass,
   Layers,
