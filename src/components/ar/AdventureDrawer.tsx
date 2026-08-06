@@ -26,6 +26,7 @@ import { BattlePanel } from "@/components/panels/BattlePanel";
 import { PassportPanel } from "@/components/panels/PassportPanel";
 import { SecretPanel } from "@/components/panels/SecretPanel";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
+import { useChrome } from "@/hooks/useChrome";
 import { Eye } from "lucide-react";
 
 const TABS = [
@@ -62,6 +63,7 @@ export function AdventureDrawer() {
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<TabId>("explore");
   const { visible: secretVisible } = useSecretQuest();
+  const { setHidden: setChromeHidden } = useChrome();
   const tabs = secretVisible ? [...TABS, SECRET_TAB] : TABS;
   const startRef = useRef<{ y: number; h: number } | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -111,8 +113,8 @@ export function AdventureDrawer() {
 
   /** Snap to the nearest of the three resting heights. */
   const snap = (h: number) => {
-    const points = [HIDDEN_HEIGHT, collapsed, maxHeight];
-    return points.reduce((best, p) => (Math.abs(p - h) < Math.abs(best - h) ? p : best), points[0]);
+    const points: number[] = [HIDDEN_HEIGHT, collapsed, maxHeight];
+    return points.reduce((best, p) => (Math.abs(p - h) < Math.abs(best - h) ? p : best), HIDDEN_HEIGHT);
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -173,7 +175,7 @@ export function AdventureDrawer() {
 
 
       {/* Tab rail — always visible, stretches with the viewport */}
-      <div ref={railRef} className="shrink-0 px-3 pb-2">
+      <div ref={railRef} className={cn("shrink-0 px-3 pb-2", hiddenMode && "hidden")}>
         <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = tab === id && open;
