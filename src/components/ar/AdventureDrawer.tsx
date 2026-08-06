@@ -26,6 +26,7 @@ import { BattlePanel } from "@/components/panels/BattlePanel";
 import { PassportPanel } from "@/components/panels/PassportPanel";
 import { SecretPanel } from "@/components/panels/SecretPanel";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
+import { useChrome } from "@/hooks/useChrome";
 import { Eye } from "lucide-react";
 
 const TABS = [
@@ -52,6 +53,8 @@ type TabId = (typeof TABS)[number]["id"] | typeof SECRET_TAB.id;
 const HANDLE_HEIGHT = 52; // drag handle + label
 const MIN_COLLAPSED = 116;
 const EXPANDED_RATIO = 0.82;
+/** Fully hidden: only the slim grab bar floats over the AR view. */
+const HIDDEN_HEIGHT = 34;
 
 export function AdventureDrawer() {
   const [maxHeight, setMaxHeight] = useState(620);
@@ -60,6 +63,7 @@ export function AdventureDrawer() {
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<TabId>("explore");
   const { visible: secretVisible } = useSecretQuest();
+  const { setHidden: setChromeHidden } = useChrome();
   const tabs = secretVisible ? [...TABS, SECRET_TAB] : TABS;
   const startRef = useRef<{ y: number; h: number } | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -84,10 +88,16 @@ export function AdventureDrawer() {
 
   // Keep the closed drawer snapped to the measured collapsed height.
   useEffect(() => {
-    setHeight((h) => (h > MIN_COLLAPSED + 40 ? h : collapsed));
+    setHeight((h) => (h > MIN_COLLAPSED + 40 ? h : h <= HIDDEN_HEIGHT + 4 ? h : collapsed));
   }, [collapsed]);
 
   const open = height > collapsed + 40;
+  const hiddenMode = height <= HIDDEN_HEIGHT + 4;
+
+  // Everything else on screen fades out while the drawer is tucked away.
+  useEffect(() => {
+    setChromeHidden(hiddenMode);
+  }, [hiddenMode, setChromeHidden]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { y: e.clientY, h: height };
@@ -98,7 +108,13 @@ export function AdventureDrawer() {
   const onPointerMove = (e: React.PointerEvent) => {
     if (!startRef.current) return;
     const delta = startRef.current.y - e.clientY;
-    setHeight(Math.min(maxHeight, Math.max(collapsed, startRef.current.h + delta)));
+    setHeight(Math.min(maxHeight, Math.max(HIDDEN_HEIGHT, startRef.current.h + delta)));
+  };
+
+  /** Snap to the nearest of the three resting heights. */
+  const snap = (h: number) => {
+    const points: number[] = [HIDDEN_HEIGHT, collapsed, maxHeight];
+    return points.reduce((best, p) => (Math.abs(p - h) < Math.abs(best - h) ? p : best), HIDDEN_HEIGHT);
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -109,18 +125,22 @@ export function AdventureDrawer() {
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
     const delta = start.y - e.clientY; // + = dragged up
     if (Math.abs(delta) < 8) {
-      // treat as a tap
-      setHeight(start.h > collapsed + 40 ? collapsed : maxHeight);
+      // treat as a tap: hidden -> menu, menu -> open, open -> menu
+      setHeight(start.h <= HIDDEN_HEIGHT + 4 ? collapsed : start.h > collapsed + 40 ? collapsed : maxHeight);
       return;
     }
-    setHeight(delta > 0 ? maxHeight : collapsed);
+    setHeight(snap(height));
   };
 
-  const toggle = () => setHeight((h) => (h > collapsed + 40 ? collapsed : maxHeight));
+  const toggle = () =>
+    setHeight((h) => (h <= HIDDEN_HEIGHT + 4 ? collapsed : h > collapsed + 40 ? collapsed : maxHeight));
 
   return (
     <div
-      className="glass-strong absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[28px]"
+      className={cn(
+        "absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-[28px]",
+        hiddenMode ? "bg-transparent" : "glass-strong",
+      )}
       style={{
         height,
         transition: dragging ? "none" : "height 380ms cubic-bezier(0.22, 1, 0.28, 1)",
@@ -133,21 +153,29 @@ export function AdventureDrawer() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="shrink-0 cursor-grab px-4 pt-3 pb-1 active:cursor-grabbing"
+        className={cn(
+          "shrink-0 cursor-grab px-4 pt-3 pb-1 active:cursor-grabbing",
+          hiddenMode && "glass-strong mx-auto w-40 rounded-full pt-2 pb-2",
+        )}
         role="button"
         tabIndex={0}
-        aria-label={open ? "Collapse adventure menu" : "Expand adventure menu"}
+        aria-label={
+          hiddenMode ? "Show interface" : open ? "Collapse adventure menu" : "Expand adventure menu"
+        }
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}
-        
       >
         <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
-        <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
-          {open ? "Drag down to close" : "Drag up to open"}
-        </p>
+        {!hiddenMode && (
+          <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
+            {open ? "Drag down to close" : "Drag down to hide · up to open"}
+          </p>
+        )}
       </div>
 
+
+
       {/* Tab rail — always visible, stretches with the viewport */}
-      <div ref={railRef} className="shrink-0 px-3 pb-2">
+      <div ref={railRef} className={cn("shrink-0 px-3 pb-2", hiddenMode && "pointer-events-none opacity-0")}>
         <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = tab === id && open;

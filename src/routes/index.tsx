@@ -13,6 +13,7 @@ import { LibraryProvider } from "@/hooks/useLibrary";
 import { PlayerProvider } from "@/hooks/usePlayer";
 import { GameProvider } from "@/hooks/useGame";
 import { SecretQuestProvider } from "@/hooks/useSecretQuest";
+import { ChromeProvider, useChrome } from "@/hooks/useChrome";
 import { AchievementToast } from "@/components/panels/AchievementToast";
 
 
@@ -45,23 +46,39 @@ function Index() {
         <LibraryProvider>
           <GameProvider>
             <SecretQuestProvider>
-              <main className="relative h-[100dvh] w-full overflow-hidden select-none">
-                <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
-                <ARCamera />
-                <LibraryAmbience />
-                <ARWorldNodes />
-                <Companion />
-                <HUD />
-                <AdventurePanel />
-                <LibraryDiscovery />
-                <AchievementToast />
-                <SecretQuestLayer />
-                <AdventureDrawer />
-              </main>
+              <ChromeProvider>
+                <main className="relative h-[100dvh] w-full overflow-hidden select-none">
+                  <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
+                  <ARCamera />
+                  <LibraryAmbience />
+                  <Overlays />
+                  <AdventureDrawer />
+                </main>
+              </ChromeProvider>
             </SecretQuestProvider>
           </GameProvider>
         </LibraryProvider>
       </CompanionProvider>
     </PlayerProvider>
+  );
+}
+
+/** Everything except the camera + drawer fades away when the UI is hidden. */
+function Overlays() {
+  const { hidden } = useChrome();
+  return (
+    <div
+      className="transition-opacity duration-500"
+      style={{ opacity: hidden ? 0 : 1, pointerEvents: hidden ? "none" : undefined }}
+      aria-hidden={hidden}
+    >
+      <ARWorldNodes />
+      <Companion />
+      <HUD />
+      <AdventurePanel />
+      <LibraryDiscovery />
+      <AchievementToast />
+      <SecretQuestLayer />
+    </div>
   );
 }
