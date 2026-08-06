@@ -37,8 +37,8 @@ function useHeading() {
   return heading;
 }
 
-const SIZE = 96; // px
-const RADIUS = SIZE / 2 - 8;
+/** Blip distance from centre, as a % of the radar's own size (so it scales). */
+const RADIUS_PCT = 40;
 /** Metres represented by the outer edge of the radar. */
 const RANGE = 4000;
 
@@ -59,8 +59,8 @@ export function MiniMap() {
           name: def.shortName,
           distance,
           inside,
-          x: Math.sin(angle) * clamped * RADIUS,
-          y: -Math.cos(angle) * clamped * RADIUS,
+          x: Math.sin(angle) * clamped * RADIUS_PCT,
+          y: -Math.cos(angle) * clamped * RADIUS_PCT,
         };
       });
   }, [position, heading]);
@@ -70,12 +70,10 @@ export function MiniMap() {
   const unavailable = geoStatus === "denied" || geoStatus === "unsupported";
 
   return (
-    <div className="glass-strong animate-rise-in pointer-events-auto flex flex-col items-center gap-1.5 rounded-2xl p-2">
+    <div className="pointer-events-auto flex w-[68px] shrink-0 flex-col items-center gap-1 sm:w-24">
       <div
-        className="relative overflow-hidden rounded-full border border-primary/30"
+        className="relative aspect-square w-full overflow-hidden rounded-full border border-primary/30"
         style={{
-          width: SIZE,
-          height: SIZE,
           background:
             "radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 72%), var(--gradient-forest)",
         }}
@@ -87,7 +85,7 @@ export function MiniMap() {
         <span className="absolute inset-[30%] rounded-full border border-primary/15" />
 
         {/* north marker */}
-        <span className="absolute left-1/2 top-1 -translate-x-1/2 text-[8px] font-bold tracking-widest text-primary/70">
+        <span className="absolute left-1/2 top-0.5 -translate-x-1/2 text-[8px] font-bold tracking-widest text-primary/70">
           N
         </span>
 
@@ -97,22 +95,22 @@ export function MiniMap() {
               key={b.id}
               title={b.name}
               className={cn(
-                "absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full",
+                "absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2",
                 b.inside ? "animate-pulse-glow bg-primary" : "bg-primary/50",
               )}
-              style={{ transform: `translate(calc(-50% + ${b.x}px), calc(-50% + ${b.y}px))` }}
+              style={{ transform: `translate(calc(-50% + ${b.x}cqw), calc(-50% + ${b.y}cqw))` }}
             />
           ))}
 
         {/* the player */}
-        <span className="absolute left-1/2 top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center">
+        <span className="absolute left-1/2 top-1/2 grid h-5 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center sm:h-6 sm:w-6">
           {unavailable ? (
-            <LocateOff className="h-4 w-4 text-muted-foreground" />
+            <LocateOff className="h-3.5 w-3.5 text-muted-foreground sm:h-4 sm:w-4" />
           ) : locating ? (
-            <LocateFixed className="h-4 w-4 animate-pulse text-primary" />
+            <LocateFixed className="h-3.5 w-3.5 animate-pulse text-primary sm:h-4 sm:w-4" />
           ) : (
             <Navigation
-              className="h-4 w-4 text-primary drop-shadow"
+              className="h-3.5 w-3.5 text-primary drop-shadow sm:h-4 sm:w-4"
               style={{
                 transform: nearest ? `rotate(${(Math.atan2(nearest.x, -nearest.y) * 180) / Math.PI}deg)` : undefined,
                 transition: "transform 400ms ease-out",
@@ -123,7 +121,7 @@ export function MiniMap() {
         </span>
       </div>
 
-      <p className="max-w-[96px] truncate text-center text-[9px] tracking-wide text-muted-foreground">
+      <p className="w-full truncate text-center text-[9px] leading-tight tracking-wide text-muted-foreground">
         {unavailable
           ? "GPS off"
           : locating || !nearest
@@ -135,3 +133,4 @@ export function MiniMap() {
     </div>
   );
 }
+
