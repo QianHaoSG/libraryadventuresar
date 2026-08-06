@@ -64,7 +64,7 @@ export function AdventureDrawer() {
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState<TabId>("explore");
   const { visible: secretVisible } = useSecretQuest();
-  const { setHidden: setChromeHidden } = useChrome();
+  const { setHidden: setChromeHidden, setDrawerOpen } = useChrome();
   const tabs = secretVisible ? [...TABS, SECRET_TAB] : TABS;
   const startRef = useRef<{ y: number; h: number } | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +99,11 @@ export function AdventureDrawer() {
   useEffect(() => {
     setChromeHidden(hiddenMode);
   }, [hiddenMode, setChromeHidden]);
+
+  // Let the top HUD step aside while the drawer covers the screen.
+  useEffect(() => {
+    setDrawerOpen(open);
+  }, [open, setDrawerOpen]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { y: e.clientY, h: height };

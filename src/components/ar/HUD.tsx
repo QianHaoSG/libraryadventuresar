@@ -8,13 +8,13 @@ import { cn } from "@/lib/utils";
 
 export function HUD() {
   const { profile } = usePlayer();
-  const { hidden } = useChrome();
+  const { hidden, drawerOpen } = useChrome();
   const [collapsed, setCollapsed] = useState(false);
   if (!profile) return null;
 
   const { pct, into, need } = xpProgress(profile.xp);
   const upcoming = nextRank(profile.xp);
-  const away = hidden || collapsed;
+  const away = hidden || collapsed || drawerOpen;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 sm:pt-[max(1rem,env(safe-area-inset-top))]">
@@ -79,7 +79,7 @@ export function HUD() {
         </div>
 
         {/* Collapse / restore tab for the top HUD */}
-        {!hidden && (
+        {!hidden && !drawerOpen && (
           <button
             onClick={() => setCollapsed((c) => !c)}
             className={cn(
