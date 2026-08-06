@@ -9,6 +9,7 @@ import { Meter, QuestButton, StatPill } from "@/components/ar/Primitives";
 import { DAILY_BONUS } from "@/lib/quests";
 import { cardsForLibrary } from "@/lib/knowledgeCards";
 import { xpProgress } from "@/lib/profile";
+import { useChrome } from "@/hooks/useChrome";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,6 +23,7 @@ export function AdventurePanel() {
   const { def } = useCompanion();
   const [open, setOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const { drawerOpen } = useChrome();
 
   if (!profile || !currentLibrary) return null;
 
@@ -40,7 +42,12 @@ export function AdventurePanel() {
       <>
         <button
           onClick={() => setOpen(true)}
-          className="glass-strong rune-ring animate-rise-in pointer-events-auto absolute top-[8.5rem] right-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-transform active:scale-95"
+          className={cn(
+            "glass-strong rune-ring animate-rise-in absolute top-[8.5rem] right-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95",
+            drawerOpen
+              ? "pointer-events-none translate-x-4 opacity-0"
+              : "pointer-events-auto translate-x-0 opacity-100",
+          )}
           aria-label="Open Library Adventure Mode"
         >
           <span
