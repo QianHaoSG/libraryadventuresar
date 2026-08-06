@@ -154,23 +154,35 @@ export function AdventureDrawer() {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         className={cn(
-          "shrink-0 cursor-grab px-4 pt-3 pb-1 active:cursor-grabbing",
-          hiddenMode && "glass-strong mx-auto w-40 rounded-full pt-2 pb-2",
+          "shrink-0 cursor-grab px-4 pt-2.5 pb-1 active:cursor-grabbing",
+          hiddenMode &&
+            "glass-strong mx-auto mb-[max(0.5rem,env(safe-area-inset-bottom))] flex w-auto items-center gap-2 rounded-full px-4 py-2 shadow-[var(--glow-gold)]",
         )}
         role="button"
         tabIndex={0}
         aria-label={
-          hiddenMode ? "Show interface" : open ? "Collapse adventure menu" : "Expand adventure menu"
+          hiddenMode ? "Show adventure menu" : open ? "Collapse adventure menu" : "Expand adventure menu"
         }
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}
       >
-        <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
-        {!hiddenMode && (
-          <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
-            {open ? "Drag down to close" : "Drag down to hide · up to open"}
-          </p>
+        {hiddenMode ? (
+          <>
+            <ChevronUp className="h-3.5 w-3.5 animate-bounce text-primary" />
+            <span className="text-[10px] font-semibold tracking-[0.22em] text-primary uppercase">
+              Menu
+            </span>
+            <ChevronUp className="h-3.5 w-3.5 animate-bounce text-primary" />
+          </>
+        ) : (
+          <>
+            <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
+            <p className="mt-1.5 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
+              {open ? "Drag down to close" : "Drag down to hide · up to open"}
+            </p>
+          </>
         )}
       </div>
+
 
 
 
