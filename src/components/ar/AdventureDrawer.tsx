@@ -50,11 +50,11 @@ const SECRET_TAB = { id: "secret", label: "???", icon: Eye } as const;
 type TabId = (typeof TABS)[number]["id"] | typeof SECRET_TAB.id;
 
 
-const HANDLE_HEIGHT = 52; // drag handle + label
-const MIN_COLLAPSED = 116;
+const HANDLE_HEIGHT = 40; // drag handle + label
+const MIN_COLLAPSED = 100;
 const EXPANDED_RATIO = 0.82;
-/** Fully hidden: only the slim grab bar floats over the AR view. */
-const HIDDEN_HEIGHT = 34;
+/** Fully hidden: only the slim grab pill floats over the AR view. */
+const HIDDEN_HEIGHT = 48;
 
 export function AdventureDrawer() {
   const [maxHeight, setMaxHeight] = useState(620);
