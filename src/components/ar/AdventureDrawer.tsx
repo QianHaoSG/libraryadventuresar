@@ -86,10 +86,16 @@ export function AdventureDrawer() {
 
   // Keep the closed drawer snapped to the measured collapsed height.
   useEffect(() => {
-    setHeight((h) => (h > MIN_COLLAPSED + 40 ? h : collapsed));
+    setHeight((h) => (h > MIN_COLLAPSED + 40 ? h : h <= HIDDEN_HEIGHT + 4 ? h : collapsed));
   }, [collapsed]);
 
   const open = height > collapsed + 40;
+  const hiddenMode = height <= HIDDEN_HEIGHT + 4;
+
+  // Everything else on screen fades out while the drawer is tucked away.
+  useEffect(() => {
+    setChromeHidden(hiddenMode);
+  }, [hiddenMode, setChromeHidden]);
 
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { y: e.clientY, h: height };
@@ -100,7 +106,13 @@ export function AdventureDrawer() {
   const onPointerMove = (e: React.PointerEvent) => {
     if (!startRef.current) return;
     const delta = startRef.current.y - e.clientY;
-    setHeight(Math.min(maxHeight, Math.max(collapsed, startRef.current.h + delta)));
+    setHeight(Math.min(maxHeight, Math.max(HIDDEN_HEIGHT, startRef.current.h + delta)));
+  };
+
+  /** Snap to the nearest of the three resting heights. */
+  const snap = (h: number) => {
+    const points = [HIDDEN_HEIGHT, collapsed, maxHeight];
+    return points.reduce((best, p) => (Math.abs(p - h) < Math.abs(best - h) ? p : best), points[0]);
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -111,18 +123,22 @@ export function AdventureDrawer() {
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
     const delta = start.y - e.clientY; // + = dragged up
     if (Math.abs(delta) < 8) {
-      // treat as a tap
-      setHeight(start.h > collapsed + 40 ? collapsed : maxHeight);
+      // treat as a tap: hidden -> menu, menu -> open, open -> menu
+      setHeight(start.h <= HIDDEN_HEIGHT + 4 ? collapsed : start.h > collapsed + 40 ? collapsed : maxHeight);
       return;
     }
-    setHeight(delta > 0 ? maxHeight : collapsed);
+    setHeight(snap(height));
   };
 
-  const toggle = () => setHeight((h) => (h > collapsed + 40 ? collapsed : maxHeight));
+  const toggle = () =>
+    setHeight((h) => (h <= HIDDEN_HEIGHT + 4 ? collapsed : h > collapsed + 40 ? collapsed : maxHeight));
 
   return (
     <div
-      className="glass-strong absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[28px]"
+      className={cn(
+        "absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[28px]",
+        hiddenMode ? "bg-transparent" : "glass-strong",
+      )}
       style={{
         height,
         transition: dragging ? "none" : "height 380ms cubic-bezier(0.22, 1, 0.28, 1)",
@@ -135,18 +151,26 @@ export function AdventureDrawer() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="shrink-0 cursor-grab px-4 pt-3 pb-1 active:cursor-grabbing"
+        className={cn(
+          "shrink-0 cursor-grab px-4 pt-3 pb-1 active:cursor-grabbing",
+          hiddenMode && "glass-strong mx-auto w-40 rounded-full pt-2 pb-2",
+        )}
         role="button"
         tabIndex={0}
-        aria-label={open ? "Collapse adventure menu" : "Expand adventure menu"}
+        aria-label={
+          hiddenMode ? "Show interface" : open ? "Collapse adventure menu" : "Expand adventure menu"
+        }
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && toggle()}
-        
       >
         <div className="mx-auto h-1.5 w-14 rounded-full bg-primary/70" />
-        <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
-          {open ? "Drag down to close" : "Drag up to open"}
-        </p>
+        {!hiddenMode && (
+          <p className="mt-2 text-center text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
+            {open ? "Drag down to close" : "Drag down to hide · up to open"}
+          </p>
+        )}
       </div>
+
+
 
       {/* Tab rail — always visible, stretches with the viewport */}
       <div ref={railRef} className="shrink-0 px-3 pb-2">
