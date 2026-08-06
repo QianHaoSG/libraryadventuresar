@@ -72,7 +72,7 @@ export function MiniMap() {
   return (
     <div className="pointer-events-auto flex w-[68px] shrink-0 flex-col items-center gap-1 sm:w-24">
       <div
-        className="relative aspect-square w-full overflow-hidden rounded-full border border-primary/30"
+        className="@container relative aspect-square w-full overflow-hidden rounded-full border border-primary/30"
         style={{
           background:
             "radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 72%), var(--gradient-forest)",
