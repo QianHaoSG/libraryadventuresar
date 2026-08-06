@@ -105,6 +105,11 @@ export function AdventureDrawer() {
     setDrawerOpen(open);
   }, [open, setDrawerOpen]);
 
+  // Let the top HUD step aside while the drawer covers the screen.
+  useEffect(() => {
+    setDrawerOpen(open);
+  }, [open, setDrawerOpen]);
+
   const onPointerDown = (e: React.PointerEvent) => {
     startRef.current = { y: e.clientY, h: height };
     setDragging(true);
