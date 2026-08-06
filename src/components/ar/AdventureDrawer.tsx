@@ -138,7 +138,7 @@ export function AdventureDrawer() {
   return (
     <div
       className={cn(
-        "absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[28px]",
+        "absolute inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-[28px]",
         hiddenMode ? "bg-transparent" : "glass-strong",
       )}
       style={{
@@ -175,7 +175,7 @@ export function AdventureDrawer() {
 
 
       {/* Tab rail — always visible, stretches with the viewport */}
-      <div ref={railRef} className={cn("shrink-0 px-3 pb-2", hiddenMode && "hidden")}>
+      <div ref={railRef} className={cn("shrink-0 px-3 pb-2", hiddenMode && "pointer-events-none opacity-0")}>
         <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = tab === id && open;
