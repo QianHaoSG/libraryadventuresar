@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bird, Bot, Flame, PawPrint, Shell, Sparkles, Worm } from "lucide-react";
+import { Bird, Bot, Flame, PawPrint, Shell, Sparkles, Worm, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCompanion } from "@/hooks/useCompanion";
 import type { CompanionKind } from "@/lib/companions";
