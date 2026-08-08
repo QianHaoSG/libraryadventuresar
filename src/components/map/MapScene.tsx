@@ -127,7 +127,7 @@ export function MapScene() {
       )}
 
       {/* Floating actions */}
-      <div className="absolute right-3 bottom-[13rem] z-20 flex flex-col gap-2.5">
+      <div className="absolute right-3 bottom-[13rem] z-40 flex flex-col gap-2.5">
         <FabButton label="Mute or unmute sound" onClick={toggleMuted} active={!muted}>
           {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
         </FabButton>
