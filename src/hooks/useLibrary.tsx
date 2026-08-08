@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useCompanion } from "@/hooks/useCompanion";
+import { useGeo } from "@/hooks/useGeo";
 import {
   applyLibraryRewards,
   libraryByName,
@@ -67,8 +68,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const { profile, update, gainXp, gainCoins } = usePlayer();
   const { bond, celebrate } = useCompanion();
 
-  const [geoStatus, setGeoStatus] = useState<GeoStatus>("idle");
-  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null);
+  // Position + accuracy come from the shared smoothed GPS source.
+  const { status: geoStatus, position } = useGeo();
   const [store, setStore] = useState<LibraryStore | null>(null);
   const [cardStore, setCardStore] = useState<CardStore>({ byCard: {} });
   const [daily, setDaily] = useState<DailyState>({
@@ -102,24 +103,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     () => () => void (noticeTimer.current && clearTimeout(noticeTimer.current)),
     [],
   );
-
-  /* --------------------------- geolocation watch -------------------------- */
-  useEffect(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGeoStatus("unsupported");
-      return;
-    }
-    setGeoStatus("locating");
-    const id = navigator.geolocation.watchPosition(
-      (p) => {
-        setGeoStatus("ready");
-        setPosition({ lat: p.coords.latitude, lng: p.coords.longitude });
-      },
-      () => setGeoStatus("denied"),
-      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
-    );
-    return () => navigator.geolocation.clearWatch(id);
-  }, []);
 
   const currentLibrary = profile ? libraryByName(profile.currentLibrary) : null;
 
