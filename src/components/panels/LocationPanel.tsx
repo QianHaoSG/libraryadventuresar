@@ -134,7 +134,7 @@ export function LocationPanel() {
               <li key={q.id} className="glass-panel rounded-2xl px-3 py-2.5">
                 <p className="text-xs font-semibold text-foreground">{q.title}</p>
                 <p className="text-[10px] text-muted-foreground">
-                  {q.description} · +{q.reward.xp} XP
+                  {q.detail} · +{q.reward.xp} XP
                 </p>
               </li>
             ))}
