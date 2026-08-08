@@ -102,5 +102,3 @@ function Overlays() {
     </div>
   );
 }
-
-}
