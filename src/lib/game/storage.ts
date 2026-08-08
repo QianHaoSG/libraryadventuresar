@@ -23,7 +23,8 @@ export type SaveSlot =
   | "achievements"
   | "geo"
   | "audio"
-  | "shop";
+  | "shop"
+  | "ui";
 
 export function slotKey(slot: SaveSlot) {
   return `${SAVE_NAMESPACE}:${slot}:v${SAVE_VERSION}`;

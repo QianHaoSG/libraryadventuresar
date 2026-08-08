@@ -6,9 +6,6 @@ import {
   Camera,
   Compass,
   Crosshair,
-  Flag,
-  MapPin,
-  Satellite,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -17,7 +14,7 @@ import { useLibrary } from "@/hooks/useLibrary";
 import { useARView } from "@/hooks/useARView";
 import { useAudio } from "@/hooks/useAudio";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
-import { LOW_ACCURACY_THRESHOLD, signalLevel } from "@/lib/geo";
+import { LOW_ACCURACY_THRESHOLD } from "@/lib/geo";
 import { LIBRARY_DEFS } from "@/lib/libraries";
 import { cn } from "@/lib/utils";
 
@@ -25,18 +22,11 @@ const LIBRARY_INDEX = Object.fromEntries(LIBRARY_DEFS.map((d) => [d.id, d]));
 
 const ExplorationMap = lazy(() => import("@/components/map/ExplorationMap"));
 
-const SIGNAL_LABEL = {
-  none: "No GPS",
-  weak: "Weak GPS",
-  fair: "Fair GPS",
-  strong: "Strong GPS",
-} as const;
-
 /** Full-screen exploration map: the default home view. */
 export function MapScene() {
   const { position, accuracy, heading, manual, batterySaver, setBatterySaver, setManualPosition, status } =
     useGeo();
-  const { currentLibrary, quests, daily, enterLibrary } = useLibrary();
+  const { enterLibrary } = useLibrary();
   const { openAR } = useARView();
   const { muted, toggleMuted, play } = useAudio();
   const { announce } = useAnnouncer();
@@ -44,9 +34,7 @@ export function MapScene() {
   const [bearing, setBearing] = useState(0);
   const [picking, setPicking] = useState(false);
 
-  const level = signalLevel(accuracy);
   const lowAccuracy = !manual && accuracy != null && accuracy > LOW_ACCURACY_THRESHOLD;
-  const openQuests = quests.filter((q) => !daily.done.includes(q.id)).length;
 
   return (
     <div className="absolute inset-0">
@@ -80,26 +68,9 @@ export function MapScene() {
         </ClientOnly>
       </div>
 
-      {/* Status indicators */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap justify-center gap-2 px-3 pt-[max(11.5rem,calc(env(safe-area-inset-top)+11.5rem))]">
-        <Chip icon={Satellite} tone={level === "strong" ? "good" : level === "none" ? "bad" : "warn"}>
-          {SIGNAL_LABEL[level]}
-          {accuracy != null && ` ±${Math.round(accuracy)}m`}
-        </Chip>
-        <Chip icon={BatteryCharging} tone={batterySaver ? "warn" : "neutral"}>
-          {batterySaver ? "Battery saver" : "Full tracking"}
-        </Chip>
-        <Chip icon={Flag} tone={openQuests ? "good" : "neutral"}>
-          {openQuests} quest{openQuests === 1 ? "" : "s"}
-        </Chip>
-        <Chip icon={MapPin} tone="neutral">
-          {currentLibrary?.shortName ?? "Uncharted"}
-        </Chip>
-      </div>
-
       {/* Low accuracy banner */}
       {(lowAccuracy || status === "denied") && (
-        <div className="absolute inset-x-0 top-[16rem] z-20 px-3">
+        <div className="absolute inset-x-0 top-[19rem] z-20 px-3">
           <div className="animate-rise-in mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-background/85 p-3 backdrop-blur-md">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div className="min-w-0 flex-1">
@@ -164,31 +135,6 @@ export function MapScene() {
         </button>
       </div>
     </div>
-  );
-}
-
-function Chip({
-  icon: Icon,
-  tone,
-  children,
-}: {
-  icon: typeof Satellite;
-  tone: "good" | "warn" | "bad" | "neutral";
-  children: React.ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        "flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-[10px] font-semibold backdrop-blur-md drop-shadow-lg",
-        tone === "good" && "text-primary",
-        tone === "warn" && "text-accent-foreground",
-        tone === "bad" && "text-destructive",
-        tone === "neutral" && "text-muted-foreground",
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" />
-      {children}
-    </span>
   );
 }
 

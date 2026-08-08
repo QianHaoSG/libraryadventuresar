@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bird, Bot, Flame, PawPrint, Shell, Sparkles, Worm } from "lucide-react";
+import { Bird, Bot, Flame, PawPrint, Shell, Sparkles, Worm, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCompanion } from "@/hooks/useCompanion";
 import type { CompanionKind } from "@/lib/companions";
@@ -156,24 +156,39 @@ export function DialogueBox({
   onClose: () => void;
 }) {
   const typed = useTypewriter(text);
+  const drag = useRef<number | null>(null);
+
   return (
-    <div className="animate-rise-in pointer-events-auto absolute right-20 bottom-[19rem] left-3 z-30">
-      <div className="glass-strong rune-ring rounded-2xl p-4">
+    <div className="animate-sheet-up pointer-events-auto absolute right-[4.5rem] bottom-[5.5rem] left-3 z-30 sm:right-24 sm:left-auto sm:w-[24rem]">
+      <div
+        className="glass-strong rune-ring rounded-2xl p-4 backdrop-blur-md"
+        onPointerDown={(e) => {
+          drag.current = e.clientY;
+        }}
+        onPointerUp={(e) => {
+          // Swipe the card downwards to dismiss it.
+          if (drag.current != null && e.clientY - drag.current > 48) onClose();
+          drag.current = null;
+        }}
+      >
+        {/* drag affordance */}
+        <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-muted-foreground/40" />
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="gold-text font-display text-base leading-tight">{name}</p>
-            <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+          <div className="min-w-0">
+            <p className="gold-text font-display truncate text-base leading-tight">{name}</p>
+            <p className="truncate text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
               {theme} · {personality}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-            aria-label="Close dialogue"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted/40 text-muted-foreground transition-colors hover:text-foreground active:scale-95"
+            aria-label="Dismiss companion dialogue"
           >
-            Close
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
+
 
         <p className="mt-3 min-h-[3.5rem] text-sm leading-relaxed text-foreground">
           {typed}
