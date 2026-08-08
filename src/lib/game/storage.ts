@@ -21,6 +21,8 @@ export type SaveSlot =
   | "secrets"
   | "explorer"
   | "achievements"
+  | "geo"
+  | "audio"
   | "shop";
 
 export function slotKey(slot: SaveSlot) {
