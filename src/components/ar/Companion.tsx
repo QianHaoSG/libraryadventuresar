@@ -157,7 +157,7 @@ export function DialogueBox({
 }) {
   const typed = useTypewriter(text);
   return (
-    <div className="animate-rise-in pointer-events-auto absolute inset-x-3 bottom-28 z-30 pr-16">
+    <div className="animate-rise-in pointer-events-auto absolute right-20 bottom-[19rem] left-3 z-30">
       <div className="glass-strong rune-ring rounded-2xl p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
