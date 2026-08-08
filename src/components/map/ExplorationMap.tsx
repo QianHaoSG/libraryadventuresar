@@ -78,7 +78,6 @@ export default function ExplorationMap({
       attributionControl: true,
       touchZoom: true,
       dragging: true,
-      tap: true,
     });
     mapRef.current = map;
 
