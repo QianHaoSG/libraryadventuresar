@@ -13,6 +13,7 @@ import {
   type CompanionState,
   type CompanionStore,
 } from "@/lib/companions";
+import { readSlot, writeSlot } from "@/lib/game/storage";
 
 type Mood = "idle" | "talking" | "celebrate";
 
@@ -39,8 +40,18 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
   const library = profile?.currentLibrary ?? null;
   const [store, setStore] = useState<CompanionStore | null>(null);
   const [mood, setMood] = useState<Mood>("idle");
-  const [dialogueOpen, setDialogueOpen] = useState(false);
+  const [dialogueOpen, setDialogueOpenState] = useState(false);
   const [questOpen, setQuestOpen] = useState(false);
+  // Restore whether the dialogue card was open before a refresh.
+  useEffect(() => {
+    setDialogueOpenState(Boolean(readSlot<{ dialogueOpen?: boolean }>("ui", {}).dialogueOpen));
+  }, []);
+
+  const setDialogueOpen = useCallback((open: boolean) => {
+    setDialogueOpenState(open);
+    writeSlot("ui", { ...readSlot<Record<string, unknown>>("ui", {}), dialogueOpen: open });
+  }, []);
+
   const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Load persisted companions once the player profile is known.
