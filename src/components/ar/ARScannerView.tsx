@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Camera, FlashlightIcon, HelpCircle, RefreshCw, ScanLine, Sparkles, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Camera, FlashlightIcon, HelpCircle, RefreshCw, ScanLine, Sparkles } from "lucide-react";
 import { ARCamera, type CamState } from "@/components/ar/ARCamera";
 import { ARWorldNodes } from "@/components/ar/ARWorldNodes";
 import { CameraHelpModal } from "@/components/ar/CameraHelpModal";
@@ -22,6 +22,7 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
   const [torch, setTorch] = useState(false);
   const [help, setHelp] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const failed = camState === "denied" || camState === "unsupported";
 
@@ -32,43 +33,67 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
     announce("AR scanner starting. Calibrate your compass.");
   };
 
+  /** Tear the camera down first, then animate back to the map. */
+  const exit = useCallback(() => {
+    if (leaving) return;
+    setLeaving(true);
+    setTorch(false);
+    setStarted(false); // unmounts ARCamera → every media track is stopped
+    announce("Camera closed. Returning to the map.");
+    window.setTimeout(onClose, 200);
+  }, [leaving, onClose, announce]);
+
+  // Escape key mirrors the hardware back button.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exit();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [exit]);
+
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden bg-background">
+    <div
+      className={cn(
+        "fixed inset-0 z-[60] overflow-hidden bg-background",
+        leaving ? "animate-view-out" : "animate-view-in",
+      )}
+    >
       {started && !failed && <ARCamera active facing={facing} torch={torch} onState={setCamState} />}
-      {(!started || failed) && <VirtualLibraryViewer />}
+      {(!started || failed) && !leaving && <VirtualLibraryViewer />}
 
       {/* readability scrim */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/70 via-transparent to-background/80" />
 
-      {/* Top bar */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div className="rounded-2xl bg-background/80 px-3 py-2 backdrop-blur-md">
-          <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">AR Scanner</p>
-          <p className="gold-text text-sm font-semibold drop-shadow-lg">
+      {/* Top bar — persistent exit is always the first thing on screen */}
+      <div className="absolute inset-x-0 top-0 z-50 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <button
+          onClick={exit}
+          className="pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full bg-black/70 px-4 py-2.5 text-xs font-bold text-white shadow-lg ring-1 ring-white/40 backdrop-blur-md transition-transform active:scale-95"
+          aria-label="Exit camera and return to the map"
+        >
+          <ArrowLeft className="h-4 w-4" /> Exit camera
+        </button>
+        <div className="rounded-2xl bg-black/40 px-3 py-2 text-right backdrop-blur-md">
+          <p className="text-[10px] tracking-[0.2em] text-white/70 uppercase">AR Scanner</p>
+          <p className="gold-text text-sm font-semibold">
             {failed ? "Virtual library mode" : started ? "Tracking" : "Standing by"}
           </p>
         </div>
-        <button
-          onClick={onClose}
-          className="flex items-center gap-1.5 rounded-full bg-background/80 px-3.5 py-2 text-xs font-semibold backdrop-blur-md active:scale-95"
-          aria-label="Close AR view and return to map"
-        >
-          <X className="h-4 w-4" /> Map
-        </button>
       </div>
 
       {/* Targeting reticle + frame */}
       {started && !failed && calibrated && (
         <>
           <div className="pointer-events-none absolute inset-0 z-10">
-            <div className="absolute top-1/2 left-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2">
+            <div className="absolute top-1/2 left-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-black/40 backdrop-blur-[1px]">
               {["top-0 left-0 border-t-2 border-l-2", "top-0 right-0 border-t-2 border-r-2", "bottom-0 left-0 border-b-2 border-l-2", "bottom-0 right-0 border-b-2 border-r-2"].map(
                 (pos) => (
-                  <span key={pos} className={cn("absolute h-8 w-8 rounded-sm border-primary/80", pos)} />
+                  <span key={pos} className={cn("absolute h-8 w-8 rounded-sm border-primary", pos)} />
                 ),
               )}
-              <span className="absolute top-1/2 left-1/2 h-px w-10 -translate-x-1/2 bg-primary/70" />
-              <span className="absolute top-1/2 left-1/2 h-10 w-px -translate-y-1/2 bg-primary/70" />
+              <span className="absolute top-1/2 left-1/2 h-px w-10 -translate-x-1/2 bg-primary" />
+              <span className="absolute top-1/2 left-1/2 h-10 w-px -translate-y-1/2 bg-primary" />
             </div>
           </div>
           <ARWorldNodes />
@@ -78,10 +103,10 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
       {/* Calibration overlay */}
       {started && !failed && !calibrated && (
         <div className="absolute inset-0 z-20 grid place-items-center px-8 text-center">
-          <div className="animate-rise-in max-w-sm rounded-3xl bg-background/85 px-6 py-8 backdrop-blur-md">
+          <div className="animate-rise-in max-w-sm rounded-3xl bg-black/60 px-6 py-8 backdrop-blur-md">
             <Sparkles className="mx-auto h-6 w-6 animate-pulse text-primary" />
             <p className="font-display gold-text mt-3 text-xl">Calibrate your compass</p>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-2 text-sm text-white/80">
               Move your phone slowly in a figure-8 pattern to align the gyro and compass before objects
               are placed.
             </p>
@@ -102,7 +127,7 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
       )}
 
       {/* Start / denied states */}
-      {(!started || failed) && (
+      {(!started || failed) && !leaving && (
         <div className="absolute inset-0 z-20 grid place-items-center px-8 text-center">
           <div className="animate-rise-in max-w-sm rounded-3xl bg-background/85 px-6 py-8 backdrop-blur-md">
             <p className="font-display gold-text text-2xl">
@@ -148,7 +173,7 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
         <button
           onClick={() => setFacing((f) => (f === "environment" ? "user" : "environment"))}
           disabled={!started || failed}
-          className="grid h-12 w-12 place-items-center rounded-full bg-background/80 backdrop-blur-md active:scale-95 disabled:opacity-40"
+          className="grid h-12 w-12 place-items-center rounded-full bg-black/50 backdrop-blur-md active:scale-95 disabled:opacity-40"
           aria-label="Flip camera"
         >
           <RefreshCw className="h-5 w-5 text-primary" />
@@ -164,7 +189,7 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
           disabled={!started || failed}
           className={cn(
             "grid h-12 w-12 place-items-center rounded-full backdrop-blur-md active:scale-95 disabled:opacity-40",
-            torch ? "gold-fill" : "bg-background/80",
+            torch ? "gold-fill" : "bg-black/50 text-primary",
           )}
           aria-label="Toggle flashlight"
           aria-pressed={torch}
