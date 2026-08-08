@@ -46,29 +46,45 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <PlayerProvider>
-      <CompanionProvider>
-        <LibraryProvider>
-          <GameProvider>
-            <SecretQuestProvider>
-              <ChromeProvider>
-                <main className="relative h-[100dvh] w-full overflow-hidden select-none">
-                  <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
-                  <ARCamera />
-                  <LibraryAmbience />
-                  <Overlays />
-                  <AdventureDrawer />
-                </main>
-              </ChromeProvider>
-            </SecretQuestProvider>
-          </GameProvider>
-        </LibraryProvider>
-      </CompanionProvider>
-    </PlayerProvider>
+    <GeoProvider>
+      <PlayerProvider>
+        <CompanionProvider>
+          <LibraryProvider>
+            <GameProvider>
+              <SecretQuestProvider>
+                <ChromeProvider>
+                  <AudioProvider>
+                    <AnnouncerProvider>
+                      <ARViewProvider>
+                        <main className="relative h-[100dvh] w-full overflow-hidden select-none">
+                          <h1 className="sr-only">Libraries Adventure — AR Library Explorer</h1>
+                          <MapScene />
+                          <LibraryAmbience />
+                          <Overlays />
+                          <AdventureDrawer />
+                          <ARLayer />
+                        </main>
+                      </ARViewProvider>
+                    </AnnouncerProvider>
+                  </AudioProvider>
+                </ChromeProvider>
+              </SecretQuestProvider>
+            </GameProvider>
+          </LibraryProvider>
+        </CompanionProvider>
+      </PlayerProvider>
+    </GeoProvider>
   );
 }
 
-/** Everything except the camera + drawer fades away when the UI is hidden. */
+/** The dedicated AR scanner lives above everything and is opt-in. */
+function ARLayer() {
+  const { open, closeAR } = useARView();
+  if (!open) return null;
+  return <ARScannerView onClose={closeAR} />;
+}
+
+/** Everything except the map + drawer fades away when the UI is hidden. */
 function Overlays() {
   const { hidden } = useChrome();
   return (
@@ -77,7 +93,6 @@ function Overlays() {
       style={{ opacity: hidden ? 0 : 1, pointerEvents: hidden ? "none" : undefined }}
       aria-hidden={hidden}
     >
-      <ARWorldNodes />
       <Companion />
       <HUD />
       <AdventurePanel />
@@ -86,4 +101,6 @@ function Overlays() {
       <SecretQuestLayer />
     </div>
   );
+}
+
 }
