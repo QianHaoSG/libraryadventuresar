@@ -18,7 +18,10 @@ import { useARView } from "@/hooks/useARView";
 import { useAudio } from "@/hooks/useAudio";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
 import { LOW_ACCURACY_THRESHOLD, signalLevel } from "@/lib/geo";
+import { LIBRARY_DEFS } from "@/lib/libraries";
 import { cn } from "@/lib/utils";
+
+const LIBRARY_INDEX = Object.fromEntries(LIBRARY_DEFS.map((d) => [d.id, d]));
 
 const ExplorationMap = lazy(() => import("@/components/map/ExplorationMap"));
 
@@ -218,6 +221,3 @@ function FabButton({
 function LIBRARY_LOOKUP(id: string) {
   return LIBRARY_INDEX[id] ?? null;
 }
-
-import { LIBRARY_DEFS } from "@/lib/libraries";
-const LIBRARY_INDEX = Object.fromEntries(LIBRARY_DEFS.map((d) => [d.id, d]));
