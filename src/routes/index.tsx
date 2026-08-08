@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ARCamera } from "@/components/ar/ARCamera";
-import { ARWorldNodes } from "@/components/ar/ARWorldNodes";
+import { MapScene } from "@/components/map/MapScene";
+import { ARScannerView } from "@/components/ar/ARScannerView";
 import { AdventureDrawer } from "@/components/ar/AdventureDrawer";
 import { Companion } from "@/components/ar/Companion";
 import { HUD } from "@/components/ar/HUD";
@@ -14,7 +14,12 @@ import { PlayerProvider } from "@/hooks/usePlayer";
 import { GameProvider } from "@/hooks/useGame";
 import { SecretQuestProvider } from "@/hooks/useSecretQuest";
 import { ChromeProvider, useChrome } from "@/hooks/useChrome";
+import { GeoProvider } from "@/hooks/useGeo";
+import { AudioProvider } from "@/hooks/useAudio";
+import { AnnouncerProvider } from "@/hooks/useAnnouncer";
+import { ARViewProvider, useARView } from "@/hooks/useARView";
 import { AchievementToast } from "@/components/panels/AchievementToast";
+
 
 
 export const Route = createFileRoute("/")({
