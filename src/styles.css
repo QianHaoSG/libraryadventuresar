@@ -504,3 +504,131 @@
   animation: companion-idle 6s ease-in-out infinite;
   will-change: transform;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Exploration map                                                           */
+/* ------------------------------------------------------------------------- */
+
+.leaflet-container {
+  background: var(--forest-deep, oklch(0.2 0.03 150));
+  font-family: inherit;
+  outline: none;
+}
+
+.leaflet-control-attribution {
+  background: oklch(0.15 0.03 58 / 70%) !important;
+  color: oklch(0.75 0.02 88) !important;
+  font-size: 9px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--gold-soft) !important;
+}
+
+.player-marker {
+  position: relative;
+  width: 46px;
+  height: 46px;
+}
+
+.player-marker__pulse,
+.player-marker__dot,
+.player-marker__cone {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.player-marker__pulse {
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--gold-soft) 30%, transparent);
+  animation: radar-ping 2.4s ease-out infinite;
+}
+
+.player-marker__dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--gradient-gold);
+  box-shadow: 0 0 12px oklch(0.88 0.09 88 / 70%);
+  border: 2px solid oklch(0.18 0.03 58);
+}
+
+.player-marker__cone {
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 20px solid color-mix(in oklab, var(--gold-soft) 80%, transparent);
+  transform-origin: 50% 70%;
+  margin-bottom: 20px;
+}
+
+.poi-marker {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: oklch(0.2 0.038 55 / 88%);
+  border: 1.5px solid color-mix(in oklab, var(--gold-soft) 55%, transparent);
+  color: var(--gold-soft);
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+.poi-marker--active {
+  background: var(--gradient-gold);
+  color: oklch(0.18 0.03 58);
+  box-shadow: 0 0 16px oklch(0.88 0.09 88 / 60%);
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes figure-eight {
+  0% {
+    transform: translateX(0) translateY(0);
+  }
+  25% {
+    transform: translateX(38px) translateY(-6px);
+  }
+  50% {
+    transform: translateX(0) translateY(6px);
+  }
+  75% {
+    transform: translateX(-38px) translateY(-6px);
+  }
+  100% {
+    transform: translateX(0) translateY(0);
+  }
+}
+
+/* Keep third-party badges clear of gameplay controls on small screens. */
+#lovable-badge,
+[id^="lovable-badge"],
+.lovable-badge {
+  z-index: 5 !important;
+  opacity: 0.55;
+  transform: scale(0.82);
+  transform-origin: bottom left;
+}
+
+@media (max-width: 640px) {
+  #lovable-badge,
+  [id^="lovable-badge"],
+  .lovable-badge {
+    display: none !important;
+  }
+}
