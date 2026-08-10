@@ -3,7 +3,12 @@
  */
 import type { KnowledgeCard, KnowledgeDomain } from "@/lib/knowledgeCards";
 import { LIBRARY_DEFS } from "@/lib/libraries";
-import { buildQuiz, isCorrect, type QuizQuestion } from "./quiz";
+import { isCorrect } from "./quiz";
+import {
+  buildGuardianQuiz,
+  GUARDIAN_BATTLE_QUESTIONS,
+  type toQuizQuestion,
+} from "./guardianQuestions";
 import { readSlot, writeSlot } from "./storage";
 
 export type Guardian = {
@@ -44,15 +49,27 @@ export function guardianForLibrary(library: string): Guardian {
   return GUARDIANS.find((g) => g.library === library) ?? GUARDIANS[0]!;
 }
 
-export const BATTLE_QUESTIONS = 5;
+/** Questions drawn from the Guardian question pool for each battle. */
+export const BATTLE_QUESTIONS = GUARDIAN_BATTLE_QUESTIONS;
 export const PLAYER_HP = 100;
 export const MISS_DAMAGE = 25;
+
+export type GuardianBattleQuestion = ReturnType<typeof toQuizQuestion>;
+
+/** Feedback for the question just answered, shown before moving on. */
+export type AnswerFeedback = {
+  questionId: string;
+  correct: boolean;
+  explanation: string;
+  chosen: string;
+  answer: string;
+};
 
 export type BattleLogEntry = { id: string; text: string; kind: "hit" | "miss" | "info" };
 
 export type BattleState = {
   guardian: Guardian;
-  questions: QuizQuestion[];
+  questions: GuardianBattleQuestion[];
   index: number;
   guardianHp: number;
   playerHp: number;
@@ -60,14 +77,15 @@ export type BattleState = {
   usedCardIds: string[];
   correct: number;
   log: BattleLogEntry[];
+  feedback: AnswerFeedback | null;
   status: "active" | "won" | "lost";
 };
 
 export function startBattle(guardian: Guardian, deck: KnowledgeCard[]): BattleState {
-  const domains = deck.map((c) => c.domain);
   return {
     guardian,
-    questions: buildQuiz(BATTLE_QUESTIONS, domains),
+    // Randomised, unique subset of the Guardian's own domain question pool.
+    questions: buildGuardianQuiz(guardian.id, guardian.weakness, BATTLE_QUESTIONS),
     index: 0,
     guardianHp: guardian.maxHp,
     playerHp: PLAYER_HP,
@@ -75,6 +93,7 @@ export function startBattle(guardian: Guardian, deck: KnowledgeCard[]): BattleSt
     usedCardIds: [],
     correct: 0,
     log: [{ id: "intro", text: guardian.intro, kind: "info" }],
+    feedback: null,
     status: "active",
   };
 }
@@ -127,9 +146,18 @@ export function answerQuestion(
   if (status === "lost")
     log.push({ id: "lose", text: "The Guardian holds. Strengthen your deck and return.", kind: "info" });
 
+  const feedback: AnswerFeedback = {
+    questionId: question.id,
+    correct,
+    explanation: question.explanation,
+    chosen: question.choices[choiceIndex] ?? "",
+    answer: question.choices[question.answerIndex] ?? "",
+  };
+
   return {
     ...state,
     index,
+    feedback,
     guardianHp,
     playerHp,
     correct: state.correct + (correct ? 1 : 0),
