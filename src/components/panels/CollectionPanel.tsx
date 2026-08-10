@@ -3,11 +3,13 @@ import { Filter, Search, Sparkles, X } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
 import { Meter, RuneCard, SectionTitle } from "@/components/ar/Primitives";
-import { RARITY_ORDER, type KnowledgeCard } from "@/lib/knowledgeCards";
+import { CARD_TYPES, RARITY_ORDER, type KnowledgeCard } from "@/lib/knowledgeCards";
+import { allPackProgress } from "@/lib/cardPacks";
 import {
   DEFAULT_FILTER,
   allDomains,
   allLibraries,
+  allSets,
   collectionStats,
   filterCards,
   sortCards,
@@ -54,6 +56,7 @@ export function CollectionPanel() {
   const [selected, setSelected] = useState<KnowledgeCard | null>(null);
 
   const stats = useMemo(() => collectionStats(collection), [collection]);
+  const packs = useMemo(() => allPackProgress(collection), [collection]);
   const visible = useMemo(
     () => sortCards(filterCards(collection, filter), sort),
     [collection, filter, sort],
@@ -152,6 +155,40 @@ export function CollectionPanel() {
               ))}
             </div>
             <div className="flex flex-wrap gap-1.5">
+              <Chip active={filter.ownership === "all"} onClick={() => set({ ownership: "all" })}>
+                All cards
+              </Chip>
+              <Chip active={filter.ownership === "owned"} onClick={() => set({ ownership: "owned" })}>
+                Owned
+              </Chip>
+              <Chip
+                active={filter.ownership === "missing"}
+                onClick={() => set({ ownership: "missing" })}
+              >
+                Missing
+              </Chip>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip active={filter.cardType === "All"} onClick={() => set({ cardType: "All" })}>
+                All types
+              </Chip>
+              {CARD_TYPES.map((t) => (
+                <Chip key={t} active={filter.cardType === t} onClick={() => set({ cardType: t })}>
+                  {t}
+                </Chip>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip active={filter.set === "All"} onClick={() => set({ set: "All" })}>
+                All packs
+              </Chip>
+              {allSets().map((cs) => (
+                <Chip key={cs} active={filter.set === cs} onClick={() => set({ set: cs })}>
+                  {cs}
+                </Chip>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
               <Chip active={filter.library === "All"} onClick={() => set({ library: "All" })}>
                 All libraries
               </Chip>
@@ -179,6 +216,54 @@ export function CollectionPanel() {
           ))}
         </div>
       )}
+
+      {/* Library packs */}
+      <SectionTitle title="Library Packs" hint={`${packs.length} packs`} />
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {packs.map((p) => (
+          <RuneCard key={p.pack.packId} glow={p.completion === 100}>
+            <button
+              className="w-full text-left"
+              onClick={() => set({ set: p.pack.packName, library: "All" })}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="truncate text-sm font-semibold uppercase">{p.pack.packName}</p>
+                <span className="text-[11px] text-muted-foreground tabular-nums">
+                  {p.owned} / {p.total} collected
+                </span>
+              </div>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">
+                {p.pack.libraryName} · {p.pack.theme} · {p.missing} missing · {p.duplicates}{" "}
+                duplicates
+              </p>
+              <div className="mt-2 space-y-1.5">
+                {RARITY_ORDER.filter((r) => r !== "Legendary").map((r) => (
+                  <div key={r} className="flex items-center gap-2">
+                    <span className="w-16 shrink-0 text-[10px] text-muted-foreground">{r}</span>
+                    <div className="min-w-0 flex-1">
+                      <Meter value={p.byRarity[r].owned} max={Math.max(1, p.byRarity[r].total)} />
+                    </div>
+                    <span className="w-8 shrink-0 text-right text-[10px] text-muted-foreground tabular-nums">
+                      {p.byRarity[r].owned}/{p.byRarity[r].total}
+                    </span>
+                  </div>
+                ))}
+                <div className="flex items-center gap-2">
+                  <span className="w-16 shrink-0 text-[10px] text-muted-foreground">Guardian</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] uppercase",
+                      p.guardianOwned ? "gold-fill" : "glass-panel text-muted-foreground",
+                    )}
+                  >
+                    {p.guardianOwned ? p.pack.guardianName : "Locked"}
+                  </span>
+                </div>
+              </div>
+            </button>
+          </RuneCard>
+        ))}
+      </div>
 
       {/* Set progress */}
       <SectionTitle title="Collection Sets" />
@@ -245,7 +330,8 @@ export function CollectionPanel() {
                 {selected.passiveAbility.name} — {selected.passiveAbility.detail}
               </p>
               <p className="mt-2 text-[10px] text-muted-foreground">
-                {selected.collectionSet} · Found at {selected.libraryOrigin}
+                {selected.cardCode} · {selected.cardType} · {selected.collectionSet} · Found at{" "}
+                {selected.libraryOrigin}
               </p>
             </div>
           </div>
