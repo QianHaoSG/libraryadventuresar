@@ -90,7 +90,7 @@ const inputCls =
 /* -------------------------------- the panel ------------------------------- */
 
 export function DebugPanel() {
-  const { panelOpen, setPanelOpen, exitDebugMode, locationOverride, simulateLibrary, resetDebugChanges, refreshAll, say } =
+  const { panelOpen, setPanelOpen, exitDebugMode, locationOverride, simulateLibrary, resetDebugChanges, refreshAll, say, toast } =
     useDebug();
   const { profile, update, gainXp, gainCoins } = usePlayer();
   const { currentLibrary } = useLibrary();
@@ -127,7 +127,13 @@ export function DebugPanel() {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-md">
+    // `pointerEvents: auto` is required: the Adventure drawer is a modal dialog and
+    // sets `pointer-events: none` on <body> while open, which would otherwise make
+    // this portal (a sibling of the drawer) completely unclickable.
+    <div
+      className="fixed inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-md"
+      style={{ pointerEvents: "auto" }}
+    >
       <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-destructive uppercase">
@@ -144,6 +150,18 @@ export function DebugPanel() {
           <X className="h-4 w-4" />
         </button>
       </header>
+
+      {toast && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="border-b border-border/50 bg-primary/10 px-4 py-2 text-[11px] font-semibold text-primary"
+        >
+          {toast}
+        </p>
+      )}
+
+
 
       <div
         className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))]"
@@ -460,7 +478,7 @@ export function DebugPanel() {
             {secretStore.solved.length}
           </p>
           <Row>
-            <Btn onClick={() => { debugUnlockSecretQuest(); reloadSecret(); say("Secret Quest unlocked"); }}>
+            <Btn onClick={() => { debugUnlockSecretQuest(); reloadSecret(); say("Secret Quest unlocked successfully."); }}>
               Unlock Secret Quest
             </Btn>
             <Btn
