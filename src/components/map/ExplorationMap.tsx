@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { LatLng } from "@/lib/geo";
 import { LIBRARY_DEFS } from "@/lib/libraries";
@@ -68,6 +68,9 @@ export default function ExplorationMap({
   const poisRef = useRef<Record<string, L.Marker>>({});
   const pickRef = useRef(pickingLocation);
   pickRef.current = pickingLocation;
+  const followRef = useRef(true);
+  const [mapReady, setMapReady] = useState(0);
+
 
   /* ------------------------------ bootstrap ----------------------------- */
   useEffect(() => {
@@ -81,6 +84,8 @@ export default function ExplorationMap({
       dragging: true,
     });
     mapRef.current = map;
+    setMapReady((n) => n + 1);
+
 
     L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
       maxZoom: 20,
@@ -91,6 +96,12 @@ export default function ExplorationMap({
     map.on("click", (e: L.LeafletMouseEvent) => {
       if (pickRef.current) onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
     });
+
+    // Panning by hand releases follow-mode until the user re-centres.
+    map.on("dragstart", () => {
+      followRef.current = false;
+    });
+
 
     LIBRARY_DEFS.forEach((def) => {
       const marker = L.marker([def.coords.lat, def.coords.lng], {
@@ -109,7 +120,12 @@ export default function ExplorationMap({
       map.remove();
       mapRef.current = null;
       poisRef.current = {};
+      // Layers belong to the destroyed map — drop them so they are rebuilt.
+      playerRef.current = null;
+      radiusRef.current = null;
+      accuracyRef.current = null;
     };
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -182,10 +198,15 @@ export default function ExplorationMap({
       playerRef.current?.setLatLng(ll);
       radiusRef.current?.setLatLng(ll).setRadius(radiusValRef.current);
       accuracyRef.current?.setLatLng(ll).setRadius(accValRef.current);
+      // Keep the player in frame while following, without animated pan queues.
+      if (followRef.current && !map.getBounds().pad(-0.25).contains(ll)) {
+        map.setView(ll, map.getZoom(), { animate: false });
+      }
       rafRef.current = done ? null : requestAnimationFrame(step);
+
     };
     rafRef.current = requestAnimationFrame(step);
-  }, [position, radius, accuracy]);
+  }, [position, radius, accuracy, mapReady]);
 
   useEffect(
     () => () => {
@@ -204,9 +225,14 @@ export default function ExplorationMap({
   /* ------------------------------ recenter ------------------------------ */
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !position || recenterNonce === 0) return;
-    map.flyTo([position.lat, position.lng], Math.max(map.getZoom(), 17), { duration: 0.8 });
-  }, [recenterNonce, position]);
+    const here = animRef.current ?? targetRef.current;
+    if (!map || !here || recenterNonce === 0) return;
+    followRef.current = true;
+    map.flyTo([here.lat, here.lng], Math.max(map.getZoom(), 17), { duration: 0.8 });
+    // Only react to explicit re-centre taps, never to every GPS tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recenterNonce]);
+
 
   /* ---------------------------- active POI ------------------------------ */
   useEffect(() => {
