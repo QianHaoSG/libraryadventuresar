@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 import { useCompanion } from "@/hooks/useCompanion";
 import type { CompanionKind } from "@/lib/companions";
 import { Meter, QuestButton } from "@/components/ar/Primitives";
+import { useCosmetics } from "@/components/cosmetics/CosmeticVisuals";
+import { skinStyle } from "@/lib/game/cosmetics";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<CompanionKind, LucideIcon> = {
@@ -39,6 +41,8 @@ export function Companion({ size = 96 }: { size?: number }) {
     completeQuest,
   } = useCompanion();
   const offset = useSceneAnchor();
+  const { skin: skinCosmetic } = useCosmetics();
+  const skin = skinStyle(skinCosmetic);
 
   if (!def || !state) return null;
   const Icon = ICONS[def.kind];
