@@ -9,6 +9,7 @@ import { cardDescription, cardInsight, cardProgress, MAX_CARD_LEVEL } from "@/li
 import { useGameSafe } from "@/hooks/useGame";
 import { DECK_SIZE } from "@/lib/game/deck";
 import type { Cosmetic } from "@/lib/game/shop";
+import { CardArtworkImage, hasCardImage } from "@/components/cards/CardArtworkImage";
 import { cn } from "@/lib/utils";
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
@@ -98,8 +99,11 @@ export function CardDetailModal({
             }}
           >
             <CardSleeveLayer cosmetic={sleeve} />
+            <CardArtworkImage card={card} />
             {owned ? (
-              <Sparkles className="relative h-12 w-12 text-primary-foreground" />
+              hasCardImage(card) ? null : (
+                <Sparkles className="relative h-12 w-12 text-primary-foreground" />
+              )
             ) : (
               <Lock className="relative h-10 w-10 text-primary-foreground" />
             )}

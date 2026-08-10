@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Coins, Gift, Heart, Sparkles, Star } from "lucide-react";
 import { QuestButton } from "@/components/ar/Primitives";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { CardArtworkImage, hasCardImage } from "@/components/cards/CardArtworkImage";
 import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
 
 export type RewardSummary = {
@@ -94,10 +95,13 @@ export function CardRevealModal({
               style={{ borderColor: style.ring }}
             >
               <div
-                className="mx-auto grid h-28 w-24 place-items-center rounded-xl"
+                className="relative mx-auto grid h-28 w-24 place-items-center overflow-hidden rounded-xl"
                 style={{ background: card.artwork.gradient }}
               >
-                <Sparkles className="h-8 w-8 text-primary-foreground" />
+                <CardArtworkImage card={card} />
+                {hasCardImage(card) ? null : (
+                  <Sparkles className="relative h-8 w-8 text-primary-foreground" />
+                )}
               </div>
               <p className="mt-3 text-base font-semibold text-foreground">{card.cardName}</p>
               <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
