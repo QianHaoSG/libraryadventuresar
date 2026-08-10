@@ -113,9 +113,14 @@ export function GeoProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     const onOrient = (e: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
       const webkit = e.webkitCompassHeading;
-      if (typeof webkit === "number" && !Number.isNaN(webkit)) setHeading(webkit);
-      else if (typeof e.alpha === "number") setHeading((360 - e.alpha) % 360);
+      if (typeof webkit === "number" && !Number.isNaN(webkit)) {
+        setHeading((h) => smoothHeading(h, webkit));
+      } else if (typeof e.alpha === "number") {
+        const deg = (360 - e.alpha) % 360;
+        setHeading((h) => smoothHeading(h, deg));
+      }
     };
+
     window.addEventListener("deviceorientationabsolute", onOrient as EventListener);
     window.addEventListener("deviceorientation", onOrient as EventListener);
     return () => {
