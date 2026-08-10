@@ -226,7 +226,7 @@ export function ProfilePanel() {
 
       <SectionTitle title="Appearance" hint="Owned cosmetics" />
       <div className="space-y-2.5">
-        {(["banner", "frame", "title", "background"] as CosmeticKind[]).map((kind) => (
+        {(["banner", "frame", "title", "sleeve", "companion-skin", "background"] as CosmeticKind[]).map((kind) => (
           <RuneCard key={kind}>
             <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
               {kind === "frame" ? "Avatar frame" : kind}

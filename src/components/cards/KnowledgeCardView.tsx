@@ -1,23 +1,28 @@
 import { Lock, Sparkles } from "lucide-react";
 import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { isNewCard, isOwned, isUpgraded } from "@/lib/game/collection";
+import { CardSleeveLayer } from "@/components/cosmetics/CosmeticVisuals";
+import type { Cosmetic } from "@/lib/game/shop";
 import { cn } from "@/lib/utils";
 
 /**
  * Reusable Knowledge Card view — shared by Collection, Deck Builder,
  * Guardian Battles, Library Rewards, Trading and Achievements.
+ * The equipped Card Sleeve is a purely cosmetic layer behind the artwork.
  */
 export function KnowledgeCardView({
   card,
   compact,
   selected,
   badge,
+  sleeve,
   onClick,
 }: {
   card: KnowledgeCard;
   compact?: boolean | undefined;
   selected?: boolean | undefined;
   badge?: string | undefined;
+  sleeve?: Cosmetic | undefined;
   onClick?: (card: KnowledgeCard) => void;
 }) {
   const owned = isOwned(card);
@@ -35,6 +40,7 @@ export function KnowledgeCardView({
       )}
       style={{ boxShadow: owned ? `0 0 0 1px ${style.ring}` : undefined }}
     >
+      <CardSleeveLayer cosmetic={sleeve} />
       {tag && (
         <span
           className={cn(
@@ -45,7 +51,7 @@ export function KnowledgeCardView({
           {tag}
         </span>
       )}
-      <div className="flex items-start gap-3">
+      <div className="relative flex items-start gap-3">
         <span
           className="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
           style={{ background: card.artwork.gradient }}
