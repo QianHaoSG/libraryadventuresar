@@ -56,7 +56,7 @@ const SECRET_TAB = { id: "secret", label: "???", icon: Eye } as const;
 type TabId = (typeof TABS)[number]["id"] | typeof SECRET_TAB.id;
 
 const PEEK = "170px";
-const FULL = 0.88;
+const FULL = 1;
 type Snap = string | number | null;
 
 /**
