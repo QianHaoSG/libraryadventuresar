@@ -122,7 +122,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
         const base: CompanionStore = {
           ...prev,
           byCompanion: { ...prev.byCompanion, ...persisted.byCompanion },
-          selectedId: persisted.selectedId ?? prev.selectedId,
+          selectedId: persisted.selectedId ?? prev.selectedId ?? null,
         };
         const current = base.byCompanion[def.id] ?? createCompanionState(def);
         const next: CompanionStore = {
