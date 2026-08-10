@@ -281,7 +281,33 @@ const SIGNATURE_CARDS: KnowledgeCard[] = [
     cardCode: "HID-001",
     cardType: "Secret",
   }),
+  /**
+   * Secret Guardian trophy — the ONLY drop for defeating "The Unwritten".
+   * Guardian type + Hidden Library origin keeps it out of every pack roll,
+   * Knowledge Challenge reward and random award path.
+   */
+  makeCard({
+    cardId: SECRET_GUARDIAN_CARD_ID,
+    cardName: "Sigil of the Unwritten",
+    domain: "Fantasy",
+    genre: "Guardian Relic",
+    knowledgePower: 1200,
+    passiveAbility: {
+      name: "Authorship",
+      detail:
+        "You wrote the ending: +75 Knowledge Power against every Guardian and one free revive per battle.",
+    },
+    lore:
+      "Pressed from the ink The Unwritten bled when it finally bowed. Proof that the room between the rooms opened for you — and closed behind you.",
+    rarity: "Legendary",
+    collectionSet: "The Hidden Library",
+    libraryOrigin: "The Hidden Library",
+    packId: "pack-hidden-library",
+    cardCode: "HID-G01",
+    cardType: "Guardian",
+  }),
 ];
+
 
 
 /* ------------------------- generated library packs ------------------------ */
