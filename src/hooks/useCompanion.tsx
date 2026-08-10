@@ -79,7 +79,12 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!library) return;
     setStore((prev) => {
-      const base = prev ?? loadCompanionStore(library);
+      // Always fold in the persisted store so unlocks written by other
+      // systems (Secret Guardian rewards) survive this save.
+      const persisted = loadCompanionStore(library);
+      const base: CompanionStore = prev
+        ? { ...prev, byCompanion: { ...prev.byCompanion, ...persisted.byCompanion } }
+        : persisted;
       const def = companionForLibrary(library);
       const next: CompanionStore = {
         ...base,
@@ -92,6 +97,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       saveCompanionStore(next);
       return next;
     });
+
   }, [library]);
 
   const def = library ? activeCompanionDef(store, library) : null;
@@ -116,10 +122,18 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     (fn: (s: CompanionState) => CompanionState) => {
       setStore((prev) => {
         if (!prev || !def) return prev;
-        const current = prev.byCompanion[def.id] ?? createCompanionState(def);
-        const next: CompanionStore = {
+        // Merge with what is actually on disk so unlocks granted elsewhere
+        // (Secret Guardian rewards) are never overwritten by stale state.
+        const persisted = loadCompanionStore(prev.activeLibrary);
+        const base: CompanionStore = {
           ...prev,
-          byCompanion: { ...prev.byCompanion, [def.id]: fn(current) },
+          byCompanion: { ...prev.byCompanion, ...persisted.byCompanion },
+          selectedId: persisted.selectedId ?? prev.selectedId ?? null,
+        };
+        const current = base.byCompanion[def.id] ?? createCompanionState(def);
+        const next: CompanionStore = {
+          ...base,
+          byCompanion: { ...base.byCompanion, [def.id]: fn(current) },
         };
         saveCompanionStore(next);
         return next;
@@ -127,6 +141,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     },
     [def],
   );
+
 
   const flashMood = useCallback((m: Mood, ms = 2600) => {
     setMood(m);

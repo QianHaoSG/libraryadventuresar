@@ -16,8 +16,8 @@ import {
   type BattleState,
 } from "@/lib/game/guardians";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
-import { SECRET_CARD } from "@/lib/game/secretQuest";
-import type { KnowledgeCard } from "@/lib/knowledgeCards";
+import { grantSecretRewards } from "@/lib/game/secretRewards";
+import { SECRET_GUARDIAN_CARD_ID, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { packGuardianCard } from "@/lib/cardPacks";
 import { cn } from "@/lib/utils";
 
@@ -58,8 +58,10 @@ export function BattlePanel() {
     recordEvent(library, { type: "reputation", amount: reward.reputation });
     if (state.status === "won") {
       if (isSecret) {
-        // The Secret Guardian's spoils run through the same card store.
-        awardCard(SECRET_CARD.cardId);
+        // The Secret Guardian's unique trophy — same card store, duplicate-safe.
+        awardCard(SECRET_GUARDIAN_CARD_ID);
+        // Idempotent: re-grants nothing the player already owns.
+        grantSecretRewards(profile?.explorerName ?? "Explorer");
       } else {
         recordEvent(library, { type: "guardian-defeated" });
         // The Guardian Legendary card exists only here — never in book rewards.
