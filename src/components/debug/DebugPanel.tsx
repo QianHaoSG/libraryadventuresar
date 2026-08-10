@@ -262,7 +262,7 @@ export function DebugPanel() {
           <Row>
             <Btn onClick={() => { debugGiveCard(cardId); after("Card granted"); }}>Give Specific Card</Btn>
             <input
-              className={cn(inputCls, "max-w-16")}
+              className={cn(inputCls, "w-14 flex-none")}
               value={dupCount}
               inputMode="numeric"
               onChange={(e) => setDupCount(e.target.value)}
@@ -272,7 +272,7 @@ export function DebugPanel() {
               Add Duplicates
             </Btn>
             <input
-              className={cn(inputCls, "max-w-16")}
+              className={cn(inputCls, "w-14 flex-none")}
               value={cardLevel}
               inputMode="numeric"
               onChange={(e) => setCardLevelInput(e.target.value)}
@@ -338,7 +338,7 @@ export function DebugPanel() {
           </Row>
           <Row>
             <input
-              className={cn(inputCls, "max-w-20")}
+              className={cn(inputCls, "w-20 flex-none")}
               value={repAmount}
               inputMode="numeric"
               onChange={(e) => setRepAmount(e.target.value)}
