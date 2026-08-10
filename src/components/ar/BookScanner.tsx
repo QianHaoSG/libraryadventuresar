@@ -202,6 +202,9 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
   const rescan = () => {
     setBook(null);
     setManual("");
+    setDetected("");
+    setStatus("idle");
+    setErrorText(null);
     setPhase("scanning");
   };
 
