@@ -90,7 +90,7 @@ const inputCls =
 /* -------------------------------- the panel ------------------------------- */
 
 export function DebugPanel() {
-  const { panelOpen, setPanelOpen, exitDebugMode, locationOverride, simulateLibrary, resetDebugChanges, refreshAll, say } =
+  const { panelOpen, setPanelOpen, exitDebugMode, locationOverride, simulateLibrary, resetDebugChanges, refreshAll, say, toast } =
     useDebug();
   const { profile, update, gainXp, gainCoins } = usePlayer();
   const { currentLibrary } = useLibrary();
