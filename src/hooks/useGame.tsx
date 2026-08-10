@@ -107,6 +107,8 @@ type GameContextValue = {
   equipped: (kind: CosmeticKind) => Cosmetic;
   celebration: AchievementDef | null;
   dismissCelebration: () => void;
+  /** Re-reads every persisted store (used by the developer Debug Panel). */
+  reloadStores: () => void;
 };
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -130,6 +132,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<AchievementDef[]>([]);
 
   useEffect(() => {
+    setDeck(loadDeck());
+    setReputation(loadReputation());
+    setBattles(loadBattleStore());
+    setJournal(loadJournal());
+    setTree(loadTree());
+    setAchievementStore(loadAchievements());
+    setShop(loadShop());
+    setExplorerState(loadExplorerSettings());
+  }, []);
+
+  const reloadStores = useCallback(() => {
     setDeck(loadDeck());
     setReputation(loadReputation());
     setBattles(loadBattleStore());
@@ -431,6 +444,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       equipped,
       celebration,
       dismissCelebration,
+      reloadStores,
     }),
     [
       collection,

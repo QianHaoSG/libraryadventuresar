@@ -43,6 +43,8 @@ type SecretContextValue = {
   nextWhisper: () => void;
   finishReveal: () => void;
   title: string | null;
+  /** Re-reads the persisted questline (used by the developer Debug Panel). */
+  reloadStore: () => void;
 };
 
 const SecretContext = createContext<SecretContextValue | null>(null);
@@ -99,6 +101,8 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
     persist(visitLibrary(store, currentLibrary.name));
   }, [store, currentLibrary, persist]);
 
+  const reloadStore = useCallback(() => setStore(loadSecretStore()), []);
+
   const nextWhisper = useCallback(() => {
     persist(hearWhisper(store));
   }, [store, persist]);
@@ -130,8 +134,9 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
       nextWhisper,
       finishReveal,
       title: store.stage === "complete" ? SECRET_TITLE : null,
+      reloadStore,
     }),
-    [hydrated, store, requirements, nextWhisper, finishReveal],
+    [hydrated, store, requirements, nextWhisper, finishReveal, reloadStore],
   );
 
   return <SecretContext.Provider value={value}>{children}</SecretContext.Provider>;

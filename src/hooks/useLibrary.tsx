@@ -65,6 +65,8 @@ type LibraryContextValue = {
   ) => { card: KnowledgeCard; isNew: boolean } | null;
   /** Adds reputation to the current library (used by the Knowledge Challenge). */
   awardLibraryReputation: (amount: number) => void;
+  /** Re-reads the persisted stores (used by the developer Debug Panel). */
+  reloadStores: () => void;
 };
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
@@ -88,6 +90,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const lastDetected = useRef<string | null>(null);
 
   useEffect(() => {
+    setStore(loadLibraryStore());
+    setCardStore(loadCardStore());
+    setDaily(loadDailyState());
+  }, []);
+
+  const reloadStores = useCallback(() => {
     setStore(loadLibraryStore());
     setCardStore(loadCardStore());
     setDaily(loadDailyState());
@@ -278,6 +286,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       collection,
       awardCard,
       awardLibraryReputation,
+      reloadStores,
     }),
     [
       geoStatus,
@@ -296,6 +305,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       collection,
       awardCard,
       awardLibraryReputation,
+      reloadStores,
     ],
   );
 
