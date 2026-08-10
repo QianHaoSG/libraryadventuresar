@@ -1,5 +1,5 @@
+import { ChevronDown, Gift, ScanLine, Shield, Sparkles } from "lucide-react";
 import { useState } from "react";
-import { ChevronDown, Compass, Gift, ScanLine, Shield, Sparkles } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useCompanion } from "@/hooks/useCompanion";
@@ -21,9 +21,8 @@ export function AdventurePanel() {
     useLibrary();
   const { profile } = usePlayer();
   const { def } = useCompanion();
-  const [open, setOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
-  const { drawerOpen } = useChrome();
+  const { drawerOpen, adventureOpen, setAdventureOpen } = useChrome();
 
   if (!profile || !currentLibrary) return null;
 
@@ -37,32 +36,8 @@ export function AdventurePanel() {
   const guardian = progress?.guardianProgress ?? 0;
   const { pct } = xpProgress(profile.xp);
 
-  if (!open) {
-    return (
-      <>
-        <button
-          onClick={() => setOpen(true)}
-          className={cn(
-            "glass-strong rune-ring animate-rise-in absolute top-[8rem] left-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95",
-            drawerOpen
-              ? "pointer-events-none -translate-x-4 opacity-0"
-              : "pointer-events-auto translate-x-0 opacity-100",
-          )}
-          aria-label="Open Library Adventure Mode"
-        >
-          <span
-            className="animate-pulse-glow grid h-8 w-8 place-items-center rounded-full"
-            style={{ background: "var(--gradient-gold)" }}
-          >
-            <Compass className="h-4 w-4 text-primary-foreground" />
-          </span>
-          <span className="text-[11px] font-semibold tracking-wide text-foreground">
-            Adventure
-          </span>
-        </button>
-        {scanning && <BookScanner onClose={() => setScanning(false)} />}
-      </>
-    );
+  if (!adventureOpen) {
+    return <>{scanning && <BookScanner onClose={() => setScanning(false)} />}</>;
   }
 
   return (
@@ -82,7 +57,7 @@ export function AdventurePanel() {
               </p>
             </div>
             <button
-              onClick={() => setOpen(false)}
+              onClick={() => setAdventureOpen(false)}
               aria-label="Collapse adventure panel"
               className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border text-muted-foreground transition-colors hover:text-foreground"
             >

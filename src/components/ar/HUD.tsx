@@ -1,4 +1,4 @@
-import { AlertTriangle, BatteryCharging, ChevronUp, Coins, Flag, Flame, MapPin, Satellite, Sparkles } from "lucide-react";
+import { AlertTriangle, BatteryCharging, ChevronUp, Coins, Compass, Flag, Flame, MapPin, Satellite, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useGeo } from "@/hooks/useGeo";
@@ -24,7 +24,7 @@ export function HUD() {
   const { profile } = usePlayer();
   const { accuracy, manual, batterySaver, status } = useGeo();
   const { currentLibrary, quests, daily } = useLibrary();
-  const { hidden, drawerOpen } = useChrome();
+  const { hidden, drawerOpen, adventureOpen, setAdventureOpen } = useChrome();
   const [collapsed, setCollapsed] = useState(false);
 
   // Restore the collapsed preference after hydration so SSR stays stable.
@@ -134,17 +134,38 @@ export function HUD() {
 
         {/* Collapse / restore tab for the top HUD */}
         {!hidden && !drawerOpen && (
-          <button
-            onClick={toggleCollapsed}
+          <div
             className={cn(
-              "glass-strong pointer-events-auto mx-auto flex items-center gap-1 rounded-full px-3 py-1 text-[10px] tracking-[0.18em] text-muted-foreground uppercase transition-all duration-300 active:scale-95",
+              "relative flex items-center justify-center",
               collapsed ? "mt-0" : "mt-2",
             )}
-            aria-label={collapsed ? "Show explorer status" : "Hide explorer status"}
           >
-            <ChevronUp className={cn("h-3 w-3 transition-transform", collapsed && "rotate-180")} />
-            {collapsed ? "Status" : "Hide"}
-          </button>
+            {!adventureOpen && (
+              <button
+                onClick={() => setAdventureOpen(true)}
+                className="glass-strong rune-ring pointer-events-auto absolute left-0 top-1/2 z-30 flex -translate-y-1/2 items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95"
+                aria-label="Open Library Adventure Mode"
+              >
+                <span
+                  className="animate-pulse-glow grid h-8 w-8 place-items-center rounded-full"
+                  style={{ background: "var(--gradient-gold)" }}
+                >
+                  <Compass className="h-4 w-4 text-primary-foreground" />
+                </span>
+                <span className="text-[11px] font-semibold tracking-wide text-foreground">
+                  Adventure
+                </span>
+              </button>
+            )}
+            <button
+              onClick={toggleCollapsed}
+              className="glass-strong pointer-events-auto mx-auto flex items-center gap-1 rounded-full px-3 py-1 text-[10px] tracking-[0.18em] text-muted-foreground uppercase transition-all duration-300 active:scale-95"
+              aria-label={collapsed ? "Show explorer status" : "Hide explorer status"}
+            >
+              <ChevronUp className={cn("h-3 w-3 transition-transform", collapsed && "rotate-180")} />
+              {collapsed ? "Status" : "Hide"}
+            </button>
+          </div>
         )}
       </div>
     </div>
