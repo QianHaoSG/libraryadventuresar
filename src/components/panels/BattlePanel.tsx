@@ -58,8 +58,10 @@ export function BattlePanel() {
     recordEvent(library, { type: "reputation", amount: reward.reputation });
     if (state.status === "won") {
       if (isSecret) {
-        // The Secret Guardian's spoils run through the same card store.
-        awardCard(SECRET_CARD.cardId);
+        // The Secret Guardian's unique trophy — same card store, duplicate-safe.
+        awardCard(SECRET_GUARDIAN_CARD_ID);
+        // Idempotent: re-grants nothing the player already owns.
+        grantSecretRewards(profile?.explorerName ?? "Explorer");
       } else {
         recordEvent(library, { type: "guardian-defeated" });
         // The Guardian Legendary card exists only here — never in book rewards.
