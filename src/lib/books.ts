@@ -128,6 +128,50 @@ function toScannedBook(isbn: string, info: VolumeInfo): ScannedBook {
   };
 }
 
+/** Secondary source, used only when Google Books is unavailable or empty. */
+async function lookupOpenLibrary(isbn: string, variants: string[]): Promise<ScannedBook | null> {
+  for (const v of variants) {
+    const url = `https://openlibrary.org/api/books?bibkeys=ISBN:${v}&format=json&jscmd=data`;
+    console.log("[ISBN] API request:", url);
+    const res = await fetch(url);
+    if (!res.ok) {
+      console.log("[ISBN] API error:", res.status, res.statusText);
+      continue;
+    }
+    const data = (await res.json()) as Record<
+      string,
+      {
+        title?: string;
+        subtitle?: string;
+        authors?: { name?: string }[];
+        subjects?: { name?: string }[];
+        publish_date?: string;
+        number_of_pages?: number;
+        cover?: { medium?: string; large?: string };
+        excerpts?: { text?: string }[];
+      }
+    >;
+    console.log("[ISBN] API response:", { keys: Object.keys(data).length });
+    const entry = data[`ISBN:${v}`];
+    if (!entry?.title) continue;
+    const book: ScannedBook = {
+      isbn,
+      title: entry.subtitle ? `${entry.title}: ${entry.subtitle}` : entry.title,
+      authors: entry.authors?.map((a) => a.name ?? "").filter(Boolean) ?? ["Unknown scribe"],
+      genre: entry.subjects?.[0]?.name ?? "Uncatalogued Lore",
+      description: entry.excerpts?.[0]?.text ?? "No description was recorded for this tome.",
+      publishedYear: (entry.publish_date ?? "").match(/\d{4}/)?.[0] ?? "Unknown",
+      pageCount: entry.number_of_pages ?? null,
+      cover: (entry.cover?.large ?? entry.cover?.medium ?? null)?.replace(/^http:/, "https:") ?? null,
+      scannedAt: new Date().toISOString(),
+      rewarded: false,
+    };
+    console.log("[ISBN] Book found:", book.title, "by", book.authors.join(", "));
+    return book;
+  }
+  return null;
+}
+
 export async function lookupBook(isbnRaw: string): Promise<ScannedBook | null> {
   const isbn = normalizeIsbn(isbnRaw);
   console.log("[ISBN] Normalized ISBN:", isbn);
@@ -153,8 +197,11 @@ export async function lookupBook(isbnRaw: string): Promise<ScannedBook | null> {
         return book;
       }
     }
+    const fallback = await lookupOpenLibrary(isbn, variants);
+    if (fallback) return fallback;
     console.log("[ISBN] Book not found:", isbn);
     return null;
+
   } catch (err) {
     console.log("[ISBN] API error:", err);
     return null;
