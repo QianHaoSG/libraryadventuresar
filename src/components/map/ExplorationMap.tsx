@@ -225,9 +225,14 @@ export default function ExplorationMap({
   /* ------------------------------ recenter ------------------------------ */
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !position || recenterNonce === 0) return;
-    map.flyTo([position.lat, position.lng], Math.max(map.getZoom(), 17), { duration: 0.8 });
-  }, [recenterNonce, position]);
+    const here = animRef.current ?? targetRef.current;
+    if (!map || !here || recenterNonce === 0) return;
+    followRef.current = true;
+    map.flyTo([here.lat, here.lng], Math.max(map.getZoom(), 17), { duration: 0.8 });
+    // Only react to explicit re-centre taps, never to every GPS tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recenterNonce]);
+
 
   /* ---------------------------- active POI ------------------------------ */
   useEffect(() => {
