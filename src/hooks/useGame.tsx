@@ -471,3 +471,8 @@ export function useGame() {
   if (!ctx) throw new Error("useGame must be used inside GameProvider");
   return ctx;
 }
+
+/** Non-throwing accessor for shared views that may render outside the provider. */
+export function useGameSafe(): GameContextValue | null {
+  return useContext(GameContext);
+}

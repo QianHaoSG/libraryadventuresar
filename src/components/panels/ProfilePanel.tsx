@@ -4,25 +4,40 @@ import { usePlayer } from "@/hooks/usePlayer";
 import { useGame } from "@/hooks/useGame";
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { AvatarFrame, BannerSurface, PlayerTitleTag } from "@/components/cosmetics/CosmeticVisuals";
 import { xpProgress, nextRank } from "@/lib/profile";
 import { GUARDIANS } from "@/lib/game/guardians";
 import { isOwned } from "@/lib/game/collection";
-import { cosmeticsOfKind, type CosmeticKind } from "@/lib/game/shop";
+import { cosmeticsOfKind, type Cosmetic, type CosmeticKind } from "@/lib/game/shop";
 import { cn } from "@/lib/utils";
 
 /**
  * Explorer Profile — reusable across the drawer, overlays and future systems.
  * `compact` renders the banner + identity only.
+ * The `preview*` props let the shop show an un-equipped cosmetic without
+ * touching the saved loadout.
  */
-export function ExplorerProfile({ compact }: { compact?: boolean }) {
+export function ExplorerProfile({
+  compact,
+  previewBanner,
+  previewFrame,
+  previewTitle,
+  previewBackground,
+}: {
+  compact?: boolean;
+  previewBanner?: Cosmetic | undefined;
+  previewFrame?: Cosmetic | undefined;
+  previewTitle?: Cosmetic | undefined;
+  previewBackground?: Cosmetic | undefined;
+}) {
   const { profile } = usePlayer();
   const { stats, explorer, equipped, treeSummary } = useGame();
   if (!profile) return null;
 
-  const banner = equipped("banner");
-  const frame = equipped("frame");
-  const title = equipped("title");
-  const background = equipped("background");
+  const banner = previewBanner ?? equipped("banner");
+  const frame = previewFrame ?? equipped("frame");
+  const title = previewTitle ?? equipped("title");
+  const background = previewBackground ?? equipped("background");
 
   const { pct, into, need } = xpProgress(profile.xp);
   const upcoming = nextRank(profile.xp);
@@ -34,22 +49,20 @@ export function ExplorerProfile({ compact }: { compact?: boolean }) {
         className="relative overflow-hidden rounded-3xl p-4"
         style={{ background: background.preview }}
       >
-        <div className="absolute inset-x-0 top-0 h-20 opacity-90" style={{ background: banner.preview }} />
-        <div className="relative flex items-center gap-3 pt-8">
-          <div
-            className="animate-pulse-glow grid h-16 w-16 shrink-0 place-items-center rounded-2xl"
-            style={{ background: frame.preview, boxShadow: `0 0 0 2px ${frame.accent ?? "var(--gold)"}` }}
-          >
-            <UserRound className="h-8 w-8 text-primary-foreground" />
+        {/* Banner sits behind the avatar, name, rank and title. */}
+        <BannerSurface cosmetic={banner} className="-m-4 mb-0 rounded-t-3xl p-4 pb-5">
+          <div className="flex items-center gap-3">
+            <AvatarFrame cosmetic={frame} size={64} radius={18}>
+              <UserRound className="h-8 w-8 text-primary" />
+            </AvatarFrame>
+            <div className="min-w-0">
+              <p className="font-display gold-text truncate text-xl">{name}</p>
+              <PlayerTitleTag cosmetic={title} className="block" />
+              <p className="truncate text-[11px] text-muted-foreground">{profile.rank}</p>
+              <p className="truncate text-[10px] text-muted-foreground">{profile.currentLibrary}</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="font-display gold-text truncate text-xl">{name}</p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {title.name} · {profile.rank}
-            </p>
-            <p className="truncate text-[10px] text-muted-foreground">{profile.currentLibrary}</p>
-          </div>
-        </div>
+        </BannerSurface>
 
         <div className="glass-strong relative mt-3 rounded-2xl px-3 py-2.5">
           <div className="flex items-center justify-between text-[10px] tracking-[0.14em] uppercase">
@@ -213,7 +226,7 @@ export function ProfilePanel() {
 
       <SectionTitle title="Appearance" hint="Owned cosmetics" />
       <div className="space-y-2.5">
-        {(["banner", "frame", "title", "background"] as CosmeticKind[]).map((kind) => (
+        {(["banner", "frame", "title", "sleeve", "companion-skin", "background"] as CosmeticKind[]).map((kind) => (
           <RuneCard key={kind}>
             <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
               {kind === "frame" ? "Avatar frame" : kind}

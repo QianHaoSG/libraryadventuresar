@@ -6,6 +6,7 @@ import { useLibrary } from "@/hooks/useLibrary";
 import { xpProgress, nextRank } from "@/lib/profile";
 import { useChrome } from "@/hooks/useChrome";
 import { MiniMap } from "@/components/ar/MiniMap";
+import { AvatarFrame, PlayerTitleTag } from "@/components/cosmetics/CosmeticVisuals";
 import { readSlot, writeSlot } from "@/lib/game/storage";
 import { signalLevel } from "@/lib/geo";
 import { cn } from "@/lib/utils";
@@ -62,17 +63,18 @@ export function HUD() {
               <div className="flex min-w-0 flex-col gap-2 sm:gap-2.5">
                 {/* Rank row */}
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div
-                    className="animate-pulse-glow grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11"
-                    style={{ background: "var(--gradient-forest)" }}
-                  >
-                    <Sparkles className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
-                  </div>
+                  <AvatarFrame size={38} radius={12} className="sm:hidden">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                  </AvatarFrame>
+                  <AvatarFrame size={44} radius={14} className="hidden sm:grid">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                  </AvatarFrame>
                   <div className="min-w-0 flex-1">
                     <p className="text-[9px] leading-tight tracking-[0.16em] text-muted-foreground uppercase sm:text-[10px]">
                       Explorer Rank
                     </p>
                     <p className="gold-text truncate text-sm font-semibold sm:text-base">{profile.rank}</p>
+                    <PlayerTitleTag className="block text-[10px]" />
                     <p className="truncate text-[9px] leading-tight text-muted-foreground sm:text-[10px]">
                       {profile.currentLibrary}
                     </p>

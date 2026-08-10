@@ -4,6 +4,8 @@ import type { LucideIcon } from "lucide-react";
 import { useCompanion } from "@/hooks/useCompanion";
 import type { CompanionKind } from "@/lib/companions";
 import { Meter, QuestButton } from "@/components/ar/Primitives";
+import { useCosmetics } from "@/components/cosmetics/CosmeticVisuals";
+import { skinStyle } from "@/lib/game/cosmetics";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<CompanionKind, LucideIcon> = {
@@ -39,6 +41,8 @@ export function Companion({ size = 96 }: { size?: number }) {
     completeQuest,
   } = useCompanion();
   const offset = useSceneAnchor();
+  const { skin: skinCosmetic } = useCosmetics();
+  const skin = skinStyle(skinCosmetic);
 
   if (!def || !state) return null;
   const Icon = ICONS[def.kind];
@@ -70,13 +74,15 @@ export function Companion({ size = 96 }: { size?: number }) {
           />
           <span
             className={cn(
-              "animate-pulse-glow grid place-items-center overflow-hidden rounded-full ring-2 ring-[var(--gold)]/50",
+              "animate-pulse-glow relative grid place-items-center overflow-hidden rounded-full ring-2",
               mood === "celebrate" && "animate-wave",
             )}
             style={{
               width: size,
               height: size,
               background: def.aura,
+              // Equipped Companion Skin — appearance only, identity untouched.
+              ["--tw-ring-color" as string]: skin.ring,
               transform: `rotateY(${offset.face}deg) rotate(${mood === "celebrate" ? -6 : 0}deg)`,
               transition: "transform 300ms ease-out",
             }}
@@ -86,12 +92,20 @@ export function Companion({ size = 96 }: { size?: number }) {
                 src={def.art}
                 alt={def.name}
                 className="h-full w-full object-cover"
+                style={skin.filter ? { filter: skin.filter } : undefined}
                 draggable={false}
               />
             ) : (
               <Icon
                 className="text-primary-foreground"
                 style={{ width: size * 0.42, height: size * 0.42 }}
+              />
+            )}
+            {skin.tint && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 rounded-full mix-blend-overlay"
+                style={{ background: skin.tint, opacity: skin.tintOpacity }}
               />
             )}
           </span>
