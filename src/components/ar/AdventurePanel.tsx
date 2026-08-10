@@ -43,9 +43,9 @@ export function AdventurePanel() {
         <button
           onClick={() => setOpen(true)}
           className={cn(
-            "glass-strong rune-ring animate-rise-in absolute top-[8.5rem] right-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95",
+            "glass-strong rune-ring animate-rise-in absolute top-[8.5rem] left-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95",
             drawerOpen
-              ? "pointer-events-none translate-x-4 opacity-0"
+              ? "pointer-events-none -translate-x-4 opacity-0"
               : "pointer-events-auto translate-x-0 opacity-100",
           )}
           aria-label="Open Library Adventure Mode"
