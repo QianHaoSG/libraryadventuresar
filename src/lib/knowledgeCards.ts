@@ -38,6 +38,8 @@ export type KnowledgeCard = {
   knowledgePower: number;
   passiveAbility: { name: string; detail: string };
   lore: string;
+  /** Optional learning note shown in the Card Detail view. Not required on every card. */
+  knowledgeInsight?: string;
   rarity: CardRarity;
   cardLevel: number;
   experience: number;
