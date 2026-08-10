@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
-import { smoothPosition, type LatLng } from "@/lib/geo";
+import { smoothPosition, smoothHeading, type LatLng } from "@/lib/geo";
 import { readSlot, writeSlot } from "@/lib/game/storage";
 
 export type GeoStatus = "idle" | "locating" | "ready" | "denied" | "unsupported";
