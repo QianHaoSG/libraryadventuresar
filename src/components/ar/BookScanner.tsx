@@ -304,8 +304,11 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               This book could not be identified.
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              The runes were unreadable. Try another tome.
+              {errorText ?? "Book not found. Please check the ISBN and try again."}
             </p>
+            {detected && (
+              <p className="mt-2 text-[10px] text-muted-foreground">Detected ISBN: {detected}</p>
+            )}
             <div className="mt-5 flex justify-center gap-2">
               <QuestButton variant="forest" onClick={onClose}>
                 Cancel
