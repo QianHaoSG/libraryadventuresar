@@ -256,3 +256,5 @@ export function CardDetailModal({
       </div>
     </div>
   );
+  return typeof document === "undefined" ? overlay : createPortal(overlay, document.body);
+}
