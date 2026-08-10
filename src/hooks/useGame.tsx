@@ -474,7 +474,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       equipped,
       celebration,
       dismissCelebration,
+      reloadStores,
     ],
+
   );
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
