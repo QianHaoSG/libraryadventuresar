@@ -43,13 +43,7 @@ export function DeveloperAccess() {
             <p className="text-[11px] text-muted-foreground">
               Enter the developer access code to enable testing tools on this device.
             </p>
-            <form
-              className="mt-2 flex items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit();
-              }}
-            >
+            <div className="mt-2 flex items-center gap-2">
               <input
                 type="password"
                 autoComplete="off"
@@ -65,7 +59,7 @@ export function DeveloperAccess() {
               <QuestButton variant="forest" onClick={submit}>
                 Unlock
               </QuestButton>
-            </form>
+            </div>
             {error && <p className="mt-2 text-[11px] text-destructive">{error}</p>}
           </>
         )}

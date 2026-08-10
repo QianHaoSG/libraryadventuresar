@@ -4,6 +4,7 @@ import { usePlayer } from "@/hooks/usePlayer";
 import { COMPANIONS, LIBRARIES, RANKS, rankFor, xpProgress } from "@/lib/profile";
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import { cn } from "@/lib/utils";
+import { DeveloperAccess } from "@/components/debug/DeveloperAccess";
 
 const QUESTS = [
   { id: "q1", name: "Scan the Shelf of Whispers", xp: 30, coins: 15 },
@@ -170,6 +171,8 @@ export function SettingsPanel() {
           </QuestButton>
         </div>
       </RuneCard>
+
+      <DeveloperAccess />
     </div>
   );
 }
