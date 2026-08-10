@@ -21,6 +21,7 @@ type BarcodeDetectorLike = {
 };
 
 type Phase = "scanning" | "loading" | "found" | "missing";
+type Status = "idle" | "searching" | "found" | "not-found" | "error";
 
 /** ISBN scanner + RPG book popup. The AR camera behind stays untouched. */
 export function BookScanner({ onClose }: { onClose: () => void }) {
@@ -28,77 +29,162 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
   const { gainXp, gainCoins } = usePlayer();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const busyRef = useRef(false);
   const [phase, setPhase] = useState<Phase>("scanning");
   const [book, setBook] = useState<ScannedBook | null>(null);
   const [manual, setManual] = useState("");
   const [supported, setSupported] = useState(true);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [detected, setDetected] = useState<string>("");
+  const [status, setStatus] = useState<Status>("idle");
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   const handleIsbn = async (raw: string) => {
+    if (busyRef.current) return;
     const isbn = normalizeIsbn(raw);
-    if (!isValidIsbn(isbn)) {
+    setDetected(isbn);
+    setManual(isbn);
+    if (isbn.length !== 10 && isbn.length !== 13) {
+      setStatus("not-found");
+      setErrorText("Book not found. Please check the ISBN and try again.");
       setPhase("missing");
       return;
     }
+    busyRef.current = true;
+    setStatus("searching");
+    setErrorText(null);
     setPhase("loading");
-    const result = await lookupBook(isbn);
-    if (!result) {
+    try {
+      const result = await lookupBook(isbn);
+      if (!result) {
+        setStatus("not-found");
+        setErrorText("Book not found. Please check the ISBN and try again.");
+        setPhase("missing");
+        return;
+      }
+      const books = recordScan(loadScannedBooks(), result);
+      saveScannedBooks(books);
+      setBook(books[0] ?? result);
+      setStatus("found");
+      setPhase("found");
+    } catch (err) {
+      console.log("[ISBN] API error:", err);
+      setStatus("error");
+      setErrorText("Lookup failed. Check your connection and try again.");
       setPhase("missing");
-      return;
+    } finally {
+      busyRef.current = false;
     }
-    const books = recordScan(loadScannedBooks(), result);
-    saveScannedBooks(books);
-    setBook(books[0] ?? result);
-    setPhase("found");
   };
 
-  // Live barcode scanning when the browser supports BarcodeDetector.
+  // Live barcode scanning: native BarcodeDetector when available, ZXing otherwise.
   useEffect(() => {
     if (phase !== "scanning") return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let zxingControls: { stop: () => void } | null = null;
+
+    const onHit = (raw: string) => {
+      if (cancelled || busyRef.current) return;
+      const isbn = normalizeIsbn(raw);
+      if (!isValidIsbn(isbn)) return; // ignore price add-ons / non-ISBN barcodes
+      console.log("[ISBN] Scanner detected:", isbn);
+      cancelled = true; // pause scanning so the same code isn't read repeatedly
+      if (timer) clearTimeout(timer);
+      zxingControls?.stop();
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      void handleIsbn(isbn);
+    };
 
     const run = async () => {
+      if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
+        setSupported(false);
+        setCameraError(
+          !window.isSecureContext
+            ? "Camera needs a secure (https) connection."
+            : "This browser does not support camera access.",
+        );
+        return;
+      }
+
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
+          audio: false,
+        });
+      } catch (err) {
+        const name = (err as { name?: string })?.name ?? "";
+        setSupported(false);
+        setCameraError(
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "Camera permission denied. Enter the ISBN manually below."
+            : name === "NotFoundError" || name === "DevicesNotFoundError"
+              ? "No camera available on this device."
+              : "Camera could not be started. Enter the ISBN manually below.",
+        );
+        console.log("[ISBN] API error:", err);
+        return;
+      }
+
+      if (cancelled) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      streamRef.current = stream;
+      setSupported(true);
+      setCameraError(null);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => undefined);
+      }
+
       const Ctor = (
         window as unknown as {
           BarcodeDetector?: new (o?: { formats?: string[] }) => BarcodeDetectorLike;
         }
       ).BarcodeDetector;
-      if (!Ctor || !navigator.mediaDevices?.getUserMedia) {
-        setSupported(false);
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => undefined);
-        }
-        const detector = new Ctor({ formats: ["ean_13", "ean_8", "upc_a", "code_128"] });
+
+      if (Ctor) {
+        const detector = new Ctor({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
         const tick = async () => {
           if (cancelled || !videoRef.current) return;
           try {
             const codes = await detector.detect(videoRef.current);
-            const hit = codes.find((c) => isValidIsbn(c.rawValue));
-            if (hit) {
-              void handleIsbn(hit.rawValue);
-              return;
-            }
+            for (const c of codes) onHit(c.rawValue);
           } catch {
             /* keep scanning */
           }
-          timer = setTimeout(() => void tick(), 400);
+          if (!cancelled) timer = setTimeout(() => void tick(), 300);
         };
         void tick();
-      } catch {
+        return;
+      }
+
+      // Fallback for Safari / Firefox: ZXing EAN-13 reader.
+      try {
+        const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
+          import("@zxing/browser"),
+          import("@zxing/library"),
+        ]);
+        const hints = new Map();
+        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+          BarcodeFormat.EAN_13,
+          BarcodeFormat.EAN_8,
+          BarcodeFormat.UPC_A,
+          BarcodeFormat.UPC_E,
+          BarcodeFormat.CODE_128,
+        ]);
+        const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 200 });
+        if (cancelled || !videoRef.current) return;
+        zxingControls = await reader.decodeFromStream(stream, videoRef.current, (result) => {
+          if (result) onHit(result.getText());
+        });
+      } catch (err) {
+        console.log("[ISBN] API error:", err);
         setSupported(false);
+        setCameraError("Barcode reading is unavailable here — enter the ISBN manually.");
       }
     };
     void run();
@@ -106,6 +192,7 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
+      zxingControls?.stop();
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     };
@@ -115,6 +202,9 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
   const rescan = () => {
     setBook(null);
     setManual("");
+    setDetected("");
+    setStatus("idle");
+    setErrorText(null);
     setPhase("scanning");
   };
 
@@ -168,7 +258,7 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
 
             {!supported && (
               <p className="mt-3 text-[11px] text-muted-foreground">
-                This device cannot read barcodes directly — enter the ISBN below.
+                {cameraError ?? "This device cannot read barcodes directly — enter the ISBN below."}
               </p>
             )}
 
@@ -182,6 +272,28 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               />
               <QuestButton onClick={() => void handleIsbn(manual)}>Look up</QuestButton>
             </div>
+
+            {(detected || status !== "idle") && (
+              <div className="mt-3 rounded-2xl border border-border/70 px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+                <p>
+                  Detected ISBN: <span className="text-foreground">{detected || "—"}</span>
+                </p>
+                <p>
+                  Lookup status:{" "}
+                  <span className="text-foreground">
+                    {status === "searching"
+                      ? "Searching"
+                      : status === "found"
+                        ? "Found"
+                        : status === "not-found"
+                          ? "Not Found"
+                          : status === "error"
+                            ? "Error"
+                            : "Idle"}
+                  </span>
+                </p>
+              </div>
+            )}
           </>
         )}
 
@@ -192,8 +304,11 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               This book could not be identified.
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              The runes were unreadable. Try another tome.
+              {errorText ?? "Book not found. Please check the ISBN and try again."}
             </p>
+            {detected && (
+              <p className="mt-2 text-[10px] text-muted-foreground">Detected ISBN: {detected}</p>
+            )}
             <div className="mt-5 flex justify-center gap-2">
               <QuestButton variant="forest" onClick={onClose}>
                 Cancel
