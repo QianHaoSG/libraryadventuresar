@@ -28,8 +28,8 @@ import {
   loadShop,
   saveShop,
 } from "@/lib/game/shop";
-import { loadBattleStore, recordBattle, saveBattleStore } from "@/lib/game/guardians";
-import { SECRET_CARD } from "@/lib/game/secretQuest";
+import { loadBattleStore, SECRET_GUARDIAN_ID as GUARDIAN_ID } from "@/lib/game/guardians";
+import { loadSecretStore, SECRET_CARD } from "@/lib/game/secretQuest";
 
 /** Fired after Secret Questline rewards are written, so contexts can re-read. */
 export const SECRET_REWARDS_EVENT = "libraries-adventure:secret-rewards";
@@ -37,13 +37,16 @@ export const SECRET_REWARDS_EVENT = "libraries-adventure:secret-rewards";
 /** Cosmetic id backing the Explorer Title reward. */
 export const SECRET_TITLE_COSMETIC_ID = "title-hidden-library";
 /** Battle-store id under which the Secret Guardian is registered. */
-export const SECRET_GUARDIAN_ID = "guardian-hidden-library";
+export const SECRET_GUARDIAN_ID = GUARDIAN_ID;
 
 export type SecretRewardState = {
   card: boolean;
   companion: boolean;
   title: boolean;
+  /** The Secret Guardian is unlocked as a battle target (not auto-defeated). */
   guardian: boolean;
+  /** True once the player has actually beaten the Secret Guardian. */
+  guardianDefeated: boolean;
 };
 
 /** Reads the player's ACTUAL saved state — never a display-only flag. */
@@ -56,13 +59,14 @@ export function readSecretRewardState(): SecretRewardState {
     card: Boolean(cards.byCard[SECRET_CARD.cardId]),
     companion: isCompanionUnlocked(companions, SECRET_COMPANION_ID),
     title: isOwnedCosmetic(shop, SECRET_TITLE_COSMETIC_ID),
-    guardian: (battles.byGuardian[SECRET_GUARDIAN_ID]?.wins ?? 0) > 0,
+    guardian: loadSecretStore().stage === "complete",
+    guardianDefeated: (battles.byGuardian[SECRET_GUARDIAN_ID]?.wins ?? 0) > 0,
   };
 }
 
 export function secretRewardsGranted() {
   const s = readSecretRewardState();
-  return s.card && s.companion && s.title && s.guardian;
+  return s.card && s.companion && s.title;
 }
 
 export type SecretGrantResult = {
@@ -113,13 +117,9 @@ export function grantSecretRewards(owner: string): SecretGrantResult {
     }
   }
 
-  /* ---------- Secret Guardian → existing battle/guardian store ----------- */
-  if (!before.guardian) {
-    const battles = loadBattleStore();
-    const next = recordBattle(battles, SECRET_GUARDIAN_ID, true);
-    saveBattleStore(next);
-    granted.push("guardian");
-  }
+  /* ---------- Secret Guardian → unlocked as a real battle target ---------
+     Nothing is written here on purpose: the Guardian is unlocked by the quest
+     stage and must be defeated through the normal Guardian Battle flow. */
 
   if (granted.length > 0) emitCompanionEvent({ type: "reward" });
   if (typeof window !== "undefined") {

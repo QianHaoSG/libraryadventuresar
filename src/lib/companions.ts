@@ -314,6 +314,25 @@ export function unlockCompanion(store: CompanionStore, id: string): CompanionSto
   };
 }
 
+/** Every companion the player has already unlocked, in catalogue order. */
+export function unlockedCompanionDefs(store: CompanionStore): CompanionDef[] {
+  return ALL_COMPANION_DEFS.filter((c) => isCompanionUnlocked(store, c.id));
+}
+
+/** Equips an unlocked companion; passing null returns to the library default. */
+export function selectCompanion(store: CompanionStore, id: string | null): CompanionStore {
+  if (id && !isCompanionUnlocked(store, id)) return store;
+  if ((store.selectedId ?? null) === id) return store;
+  return { ...store, selectedId: id };
+}
+
+/** The companion that should actually be active right now. */
+export function activeCompanionDef(store: CompanionStore | null, library: string): CompanionDef {
+  const selected = store?.selectedId ? companionById(store.selectedId) : null;
+  if (selected && store && isCompanionUnlocked(store, selected.id)) return selected;
+  return companionForLibrary(library);
+}
+
 const FALLBACK = COMPANION_DEFS[0]!;
 
 
@@ -340,6 +359,8 @@ export type CompanionState = {
 export type CompanionStore = {
   activeLibrary: string;
   byCompanion: Record<string, CompanionState>;
+  /** Companion the player explicitly equipped in Settings (null = follow library). */
+  selectedId?: string | null;
 };
 
 const STORAGE_KEY = "libraries-adventure:companions:v1";

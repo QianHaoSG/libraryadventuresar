@@ -75,6 +75,7 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
     companion: false,
     title: false,
     guardian: false,
+    guardianDefeated: false,
   });
 
   useEffect(() => {
@@ -122,7 +123,16 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
     persist(visitLibrary(store, currentLibrary.name));
   }, [store, currentLibrary, persist]);
 
-  const reloadStore = useCallback(() => setStore(loadSecretStore()), []);
+  const reloadStore = useCallback(() => {
+    setStore(loadSecretStore());
+    setRewardState(readSecretRewardState());
+  }, []);
+
+  /* Keep the panel honest: reward ownership is re-read from the real stores. */
+  useEffect(() => {
+    if (!hydrated) return;
+    setRewardState(readSecretRewardState());
+  }, [hydrated, store.stage, battles, collection]);
 
   const nextWhisper = useCallback(() => {
     persist(hearWhisper(store));

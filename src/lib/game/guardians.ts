@@ -45,9 +45,31 @@ export const GUARDIANS: Guardian[] = LIBRARY_DEFS.map((lib, i) => ({
   defeatLine: `${lib.guardianName} bows. The ${lib.theme} is open to you.`,
 }));
 
+/** Secret Questline Guardian — locked until "The Hidden Library" is complete. */
+export const SECRET_GUARDIAN_ID = "guardian-hidden-library";
+
+export const SECRET_GUARDIAN: Guardian = {
+  id: SECRET_GUARDIAN_ID,
+  name: "The Unwritten",
+  library: "The Hidden Library",
+  theme: "The room between the rooms",
+  maxHp: 900,
+  weakness: "Fantasy",
+  intro: "You found the room between the rooms. Few do. Fewer are welcome.",
+  defeatLine: "Then take the last card. Write what happens next yourself.",
+};
+
+/** Every guardian, including secret ones. GUARDIANS stays library-only. */
+export const ALL_GUARDIANS: Guardian[] = [...GUARDIANS, SECRET_GUARDIAN];
+
+export function guardianById(id: string): Guardian | null {
+  return ALL_GUARDIANS.find((g) => g.id === id) ?? null;
+}
+
 export function guardianForLibrary(library: string): Guardian {
   return GUARDIANS.find((g) => g.library === library) ?? GUARDIANS[0]!;
 }
+
 
 /** Questions drawn from the Guardian question pool for each battle. */
 export const BATTLE_QUESTIONS = GUARDIAN_BATTLE_QUESTIONS;

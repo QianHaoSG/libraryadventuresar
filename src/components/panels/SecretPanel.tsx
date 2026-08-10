@@ -79,7 +79,13 @@ export function SecretPanel() {
               value={SECRET_TITLE}
             />
             <StatPill
-              label={rewardState.guardian ? "Guardian · Defeated" : "Guardian · Pending"}
+              label={
+                rewardState.guardianDefeated
+                  ? "Guardian · Defeated"
+                  : rewardState.guardian
+                    ? "Guardian · Unlocked in Battle"
+                    : "Guardian · Pending"
+              }
               value={SECRET_GUARDIAN.name}
             />
           </div>

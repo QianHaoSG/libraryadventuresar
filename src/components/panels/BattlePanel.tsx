@@ -11,8 +11,12 @@ import {
   cardDamage,
   guardianForLibrary,
   startBattle,
+  SECRET_GUARDIAN,
+  SECRET_GUARDIAN_ID,
   type BattleState,
 } from "@/lib/game/guardians";
+import { useSecretQuest } from "@/hooks/useSecretQuest";
+import { SECRET_CARD } from "@/lib/game/secretQuest";
 import type { KnowledgeCard } from "@/lib/knowledgeCards";
 import { packGuardianCard } from "@/lib/cardPacks";
 import { cn } from "@/lib/utils";
@@ -27,8 +31,14 @@ export function BattlePanel() {
   // Feedback for the question just answered is shown before the next one.
   const [showFeedback, setShowFeedback] = useState(false);
 
+  const { store: secretStore } = useSecretQuest();
+  const secretUnlocked = secretStore.stage === "complete";
+  const [targetId, setTargetId] = useState<string | null>(null);
+
   const library = profile?.currentLibrary ?? "";
-  const guardian = useMemo(() => guardianForLibrary(library), [library]);
+  const libraryGuardian = useMemo(() => guardianForLibrary(library), [library]);
+  const isSecret = targetId === SECRET_GUARDIAN_ID && secretUnlocked;
+  const guardian = isSecret ? SECRET_GUARDIAN : libraryGuardian;
   const record = battles.byGuardian[guardian.id];
 
   const begin = () => {
@@ -47,10 +57,15 @@ export function BattlePanel() {
     gainCoins(reward.coins);
     recordEvent(library, { type: "reputation", amount: reward.reputation });
     if (state.status === "won") {
-      recordEvent(library, { type: "guardian-defeated" });
-      // The Guardian Legendary card exists only here — never in book rewards.
-      const legendary = packGuardianCard(library);
-      if (legendary) awardCard(legendary.cardId);
+      if (isSecret) {
+        // The Secret Guardian's spoils run through the same card store.
+        awardCard(SECRET_CARD.cardId);
+      } else {
+        recordEvent(library, { type: "guardian-defeated" });
+        // The Guardian Legendary card exists only here — never in book rewards.
+        const legendary = packGuardianCard(library);
+        if (legendary) awardCard(legendary.cardId);
+      }
     }
     logBattle(guardian.id, state.status === "won");
     notify(state.status === "won" ? "Guardian Defeated" : "The Guardian Endures");
@@ -69,7 +84,30 @@ export function BattlePanel() {
 
   return (
     <div className="space-y-4">
-      <SectionTitle title="Guardian Battle" hint={library} />
+      <SectionTitle title="Guardian Battle" hint={isSecret ? SECRET_GUARDIAN.library : library} />
+
+      {secretUnlocked && !battle && (
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => setTargetId(null)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+              !isSecret ? "gold-fill" : "glass-panel text-muted-foreground",
+            )}
+          >
+            {libraryGuardian.name}
+          </button>
+          <button
+            onClick={() => setTargetId(SECRET_GUARDIAN_ID)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+              isSecret ? "gold-fill" : "glass-panel text-muted-foreground",
+            )}
+          >
+            {SECRET_GUARDIAN.name}
+          </button>
+        </div>
+      )}
 
       <RuneCard glow>
         <div className="flex items-start justify-between gap-3">
