@@ -79,7 +79,12 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!library) return;
     setStore((prev) => {
-      const base = prev ?? loadCompanionStore(library);
+      // Always fold in the persisted store so unlocks written by other
+      // systems (Secret Guardian rewards) survive this save.
+      const persisted = loadCompanionStore(library);
+      const base: CompanionStore = prev
+        ? { ...prev, byCompanion: { ...prev.byCompanion, ...persisted.byCompanion } }
+        : persisted;
       const def = companionForLibrary(library);
       const next: CompanionStore = {
         ...base,
@@ -92,6 +97,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       saveCompanionStore(next);
       return next;
     });
+
   }, [library]);
 
   const def = library ? activeCompanionDef(store, library) : null;
