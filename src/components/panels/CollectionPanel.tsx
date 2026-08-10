@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { Filter, Search, Sparkles, X } from "lucide-react";
+import { Filter, Search } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { CardDetailModal } from "@/components/cards/CardDetailModal";
+import { useCosmetics } from "@/components/cosmetics/CosmeticVisuals";
 import { Meter, RuneCard, SectionTitle } from "@/components/ar/Primitives";
 import { CARD_TYPES, RARITY_ORDER, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { allPackProgress } from "@/lib/cardPacks";
@@ -54,6 +56,7 @@ export function CollectionPanel() {
   const [sort, setSort] = useState<CollectionSort>("rarity");
   const [showFilters, setShowFilters] = useState(false);
   const [selected, setSelected] = useState<KnowledgeCard | null>(null);
+  const { sleeve: cardSleeve } = useCosmetics();
 
   const stats = useMemo(() => collectionStats(collection), [collection]);
   const packs = useMemo(() => allPackProgress(collection), [collection]);
@@ -285,57 +288,11 @@ export function CollectionPanel() {
 
       {/* Detail overlay */}
       {selected && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-background/70 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-label={selected.cardName}
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="animate-rise-in w-full max-w-md"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="glass-strong relative rounded-3xl p-4">
-              <button
-                onClick={() => setSelected(null)}
-                aria-label="Close card"
-                className="absolute top-3 right-3 rounded-full p-1.5 text-muted-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div
-                className="grid h-28 w-full place-items-center rounded-2xl"
-                style={{ background: selected.artwork.gradient }}
-              >
-                <Sparkles className="h-8 w-8 text-primary-foreground" />
-              </div>
-              <h3 className="font-display gold-text mt-3 text-xl">{selected.cardName}</h3>
-              <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-                {selected.rarity} · {selected.domain} · {selected.genre}
-              </p>
-              <p className="mt-2 text-sm italic text-muted-foreground">{selected.lore}</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                <div className="glass-panel rounded-xl px-3 py-2">
-                  <p className="text-muted-foreground">Knowledge Power</p>
-                  <p className="gold-text text-sm font-bold">{selected.knowledgePower}</p>
-                </div>
-                <div className="glass-panel rounded-xl px-3 py-2">
-                  <p className="text-muted-foreground">Card Level</p>
-                  <p className="text-sm font-bold">
-                    Lv {selected.cardLevel} · x{selected.duplicateCount + 1}
-                  </p>
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-primary">
-                {selected.passiveAbility.name} — {selected.passiveAbility.detail}
-              </p>
-              <p className="mt-2 text-[10px] text-muted-foreground">
-                {selected.cardCode} · {selected.cardType} · {selected.collectionSet} · Found at{" "}
-                {selected.libraryOrigin}
-              </p>
-            </div>
-          </div>
-        </div>
+        <CardDetailModal
+          card={selected}
+          sleeve={cardSleeve}
+          onClose={() => setSelected(null)}
+        />
       )}
     </div>
   );
