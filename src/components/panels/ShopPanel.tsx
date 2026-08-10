@@ -156,7 +156,7 @@ export function ShopPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
 
-  const items = useMemo(() => cosmeticsOfKind(kind, shop.owned), [kind]);
+  const items = useMemo(() => cosmeticsOfKind(kind, shop.owned), [kind, shop.owned]);
   const coins = profile?.coins ?? 0;
 
   // Preview follows the open category, starting from what is already equipped.
