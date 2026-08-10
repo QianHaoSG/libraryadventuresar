@@ -33,6 +33,8 @@ export type Cosmetic = {
   preview: string;
   /** Ring / accent colour applied by frames. */
   accent?: string;
+  /** Hidden from the shop catalogue — granted only by secret content. */
+  secret?: boolean;
 };
 
 const G = (v: string) => v;
@@ -133,6 +135,16 @@ export const COSMETICS: Cosmetic[] = [
     description: "Every reading room knows your footsteps.",
     price: 600,
     preview: G("linear-gradient(135deg, var(--gold), var(--arcane))"),
+  },
+
+  {
+    id: "title-hidden-library",
+    kind: "title",
+    name: "Keeper of the Hidden Library",
+    description: "Granted only to those who found the room between the rooms.",
+    price: 0,
+    preview: G("var(--gradient-secret)"),
+    secret: true,
   },
 
   /* ------------------------------- sleeves ------------------------------- */
@@ -244,8 +256,9 @@ export function cosmeticById(id: string): Cosmetic | null {
   return COSMETICS.find((c) => c.id === id) ?? null;
 }
 
-export function cosmeticsOfKind(kind: CosmeticKind): Cosmetic[] {
-  return COSMETICS.filter((c) => c.kind === kind);
+export function cosmeticsOfKind(kind: CosmeticKind, ownedIds: string[] = []): Cosmetic[] {
+  // Secret cosmetics stay out of the shop until they have actually been granted.
+  return COSMETICS.filter((c) => c.kind === kind && (!c.secret || ownedIds.includes(c.id)));
 }
 
 export const DEFAULT_EQUIPPED: Record<CosmeticKind, string> = {
@@ -258,7 +271,7 @@ export const DEFAULT_EQUIPPED: Record<CosmeticKind, string> = {
   "achievement-frame": "achframe-plain",
 };
 
-const FREE_IDS = COSMETICS.filter((c) => c.price === 0).map((c) => c.id);
+const FREE_IDS = COSMETICS.filter((c) => c.price === 0 && !c.secret).map((c) => c.id);
 
 export type ShopStore = {
   owned: string[];
@@ -318,6 +331,8 @@ export function buyCosmetic(
   const cosmetic = cosmeticById(id);
   if (!cosmetic) return { store, ok: false, cost: 0, reason: "Unknown item" };
   if (isOwnedCosmetic(store, id)) return { store, ok: false, cost: 0, reason: "Already owned" };
+  if (cosmetic.secret)
+    return { store, ok: false, cost: 0, reason: "Earned, never bought" };
   if (coins < cosmetic.price)
     return { store, ok: false, cost: cosmetic.price, reason: "Not enough coins" };
   return {

@@ -259,7 +259,30 @@ const SIGNATURE_CARDS: KnowledgeCard[] = [
     collectionSet: "Archive Relics",
     libraryOrigin: "National Library, Bugis",
   }),
+  /**
+   * Secret Questline reward — never rollable from packs or Guardian battles.
+   * Granted only by completing "The Hidden Library" questline.
+   */
+  makeCard({
+    cardId: "card-secret-unwritten",
+    cardName: "The Unwritten Page",
+    domain: "Fantasy",
+    genre: "Secret Lore",
+    knowledgePower: 999,
+    passiveAbility: {
+      name: "Blank. Warm. Waiting.",
+      detail: "Write what happens next yourself: +50 Knowledge Power in every battle.",
+    },
+    lore: "The last page of the room between the rooms. It has been waiting for your handwriting.",
+    rarity: "Epic",
+    collectionSet: "The Hidden Library",
+    libraryOrigin: "The Hidden Library",
+    packId: "pack-hidden-library",
+    cardCode: "HID-001",
+    cardType: "Secret",
+  }),
 ];
+
 
 /* ------------------------- generated library packs ------------------------ */
 
