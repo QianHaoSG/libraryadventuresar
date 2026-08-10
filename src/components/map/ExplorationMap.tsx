@@ -131,7 +131,6 @@ export default function ExplorationMap({
   accValRef.current = accuracy ?? 0;
 
   useEffect(() => {
-    (window as any).__dbg = [...((window as any).__dbg ?? []), [!!mapRef.current, JSON.stringify(position)]];
     const map = mapRef.current;
     if (!map || !position) return;
     targetRef.current = position;
