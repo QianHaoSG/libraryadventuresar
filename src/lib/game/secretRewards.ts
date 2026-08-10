@@ -31,6 +31,9 @@ import {
 import { loadBattleStore, recordBattle, saveBattleStore } from "@/lib/game/guardians";
 import { SECRET_CARD } from "@/lib/game/secretQuest";
 
+/** Fired after Secret Questline rewards are written, so contexts can re-read. */
+export const SECRET_REWARDS_EVENT = "libraries-adventure:secret-rewards";
+
 /** Cosmetic id backing the Explorer Title reward. */
 export const SECRET_TITLE_COSMETIC_ID = "title-hidden-library";
 /** Battle-store id under which the Secret Guardian is registered. */
@@ -119,6 +122,9 @@ export function grantSecretRewards(owner: string): SecretGrantResult {
   }
 
   if (granted.length > 0) emitCompanionEvent({ type: "reward" });
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(SECRET_REWARDS_EVENT));
+  }
 
   return { state: readSecretRewardState(), card, granted };
 }
