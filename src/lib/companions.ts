@@ -268,7 +268,54 @@ export const COMPANION_DEFS: CompanionDef[] = [
   },
 ];
 
+/** Library name used by the Secret Questline reward companion. */
+export const SECRET_COMPANION_LIBRARY = "The Hidden Library";
+export const SECRET_COMPANION_ID = "umbra-marginalia";
+
+/**
+ * Secret Questline companion. Never returned by companionForLibrary for a real
+ * library — it is unlocked explicitly by completing the Secret Questline.
+ */
+export const SECRET_COMPANION_DEF: CompanionDef = {
+  id: SECRET_COMPANION_ID,
+  name: "Umbra the Marginalia",
+  kind: "bookworm",
+  library: SECRET_COMPANION_LIBRARY,
+  personality: "Quiet, ancient, written in the margins",
+  theme: "The Hidden Library",
+  aura: "linear-gradient(150deg, var(--arcane), var(--bark-deep) 70%)",
+  greetings: ["I have been in the margins of every book you ever opened."],
+  idleLines: ["Nothing here was ever printed. It was only remembered."],
+  cardLines: ["Another page for the unwritten shelf."],
+  guardianLines: ["The Unwritten does not fight. It simply allows."],
+  celebrateLines: ["The room between the rooms is pleased."],
+  quests: [],
+};
+
+/** Every companion the game knows about, including secret ones. */
+export const ALL_COMPANION_DEFS: CompanionDef[] = [...COMPANION_DEFS, SECRET_COMPANION_DEF];
+
+export function companionById(id: string): CompanionDef | null {
+  return ALL_COMPANION_DEFS.find((c) => c.id === id) ?? null;
+}
+
+/** True when the companion has already been unlocked in the saved store. */
+export function isCompanionUnlocked(store: CompanionStore, id: string) {
+  return Boolean(store.byCompanion[id]);
+}
+
+/** Idempotently unlocks a companion (used by Secret Questline rewards). */
+export function unlockCompanion(store: CompanionStore, id: string): CompanionStore {
+  const def = companionById(id);
+  if (!def || store.byCompanion[id]) return store;
+  return {
+    ...store,
+    byCompanion: { ...store.byCompanion, [id]: createCompanionState(def) },
+  };
+}
+
 const FALLBACK = COMPANION_DEFS[0]!;
+
 
 export function companionForLibrary(library: string): CompanionDef {
   return COMPANION_DEFS.find((c) => c.library === library) ?? FALLBACK;
