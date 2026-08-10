@@ -33,6 +33,8 @@ export type Cosmetic = {
   preview: string;
   /** Ring / accent colour applied by frames. */
   accent?: string;
+  /** Hidden from the shop catalogue — granted only by secret content. */
+  secret?: boolean;
 };
 
 const G = (v: string) => v;
@@ -133,6 +135,16 @@ export const COSMETICS: Cosmetic[] = [
     description: "Every reading room knows your footsteps.",
     price: 600,
     preview: G("linear-gradient(135deg, var(--gold), var(--arcane))"),
+  },
+
+  {
+    id: "title-hidden-library",
+    kind: "title",
+    name: "Keeper of the Hidden Library",
+    description: "Granted only to those who found the room between the rooms.",
+    price: 0,
+    preview: G("var(--gradient-secret)"),
+    secret: true,
   },
 
   /* ------------------------------- sleeves ------------------------------- */
