@@ -109,7 +109,12 @@ export default function ExplorationMap({
       map.remove();
       mapRef.current = null;
       poisRef.current = {};
+      // Layers belong to the destroyed map — drop them so they are rebuilt.
+      playerRef.current = null;
+      radiusRef.current = null;
+      accuracyRef.current = null;
     };
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
