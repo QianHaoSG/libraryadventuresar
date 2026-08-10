@@ -3,6 +3,7 @@ import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { isNewCard, isOwned, isUpgraded } from "@/lib/game/collection";
 import { CardSleeveLayer } from "@/components/cosmetics/CosmeticVisuals";
 import type { Cosmetic } from "@/lib/game/shop";
+import { CardArtworkImage, hasCardImage } from "@/components/cards/CardArtworkImage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -53,13 +54,16 @@ export function KnowledgeCardView({
       )}
       <div className="relative flex items-start gap-3">
         <span
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
+          className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl"
           style={{ background: card.artwork.gradient }}
         >
+          <CardArtworkImage card={card} />
           {owned ? (
-            <Sparkles className="h-5 w-5 text-primary-foreground" />
+            hasCardImage(card) ? null : (
+              <Sparkles className="relative h-5 w-5 text-primary-foreground" />
+            )
           ) : (
-            <Lock className="h-5 w-5 text-primary-foreground" />
+            <Lock className="relative h-5 w-5 text-primary-foreground" />
           )}
         </span>
         <div className="min-w-0 flex-1">
