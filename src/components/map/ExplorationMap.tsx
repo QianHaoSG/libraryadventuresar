@@ -68,6 +68,7 @@ export default function ExplorationMap({
   const poisRef = useRef<Record<string, L.Marker>>({});
   const pickRef = useRef(pickingLocation);
   pickRef.current = pickingLocation;
+  const [mapReady, setMapReady] = useState(0);
 
   /* ------------------------------ bootstrap ----------------------------- */
   useEffect(() => {
@@ -81,6 +82,8 @@ export default function ExplorationMap({
       dragging: true,
     });
     mapRef.current = map;
+    setMapReady((n) => n + 1);
+
 
     L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
       maxZoom: 20,
