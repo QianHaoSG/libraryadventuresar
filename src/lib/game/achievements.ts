@@ -43,6 +43,8 @@ export type AchievementContext = {
   ownedByDomain: Record<string, number>;
   totalByDomain: Record<string, number>;
   secretsFound: number;
+  /** 1 once the Secret Questline has been completed and its rewards granted. */
+  secretComplete: number;
 };
 
 export type AchievementDef = {
@@ -341,6 +343,20 @@ export const ACHIEVEMENTS: AchievementDef[] = [
       label: "+500 XP · +250 coins · Arcane badge frame",
     },
     value: (c) => c.secretsFound,
+  },
+  {
+    id: "ach-secret-seal",
+    category: "Secrets",
+    title: "The Room Between the Rooms",
+    description: "Enter The Hidden Library and earn the Seal of the Unwritten.",
+    icon: "stamp",
+    target: 1,
+    reward: {
+      xp: 300,
+      coins: 150,
+      label: "+300 XP · +150 coins · Seal of the Unwritten",
+    },
+    value: (c) => c.secretComplete,
   },
 ];
 
