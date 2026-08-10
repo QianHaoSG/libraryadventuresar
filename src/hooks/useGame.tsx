@@ -75,6 +75,8 @@ import {
   type ExplorerSettings,
 } from "@/lib/game/explorer";
 import { CARD_CATALOGUE } from "@/lib/knowledgeCards";
+import { loadSecretStore } from "@/lib/game/secretQuest";
+import { SECRET_REWARDS_EVENT } from "@/lib/game/secretRewards";
 import { isOwned } from "@/lib/game/collection";
 
 type GameContextValue = {
@@ -130,6 +132,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     favouriteGuardianId: null,
   });
   const [queue, setQueue] = useState<AchievementDef[]>([]);
+  // Mirrors the persisted Secret Questline completion so the "Seal of the
+  // Unwritten" achievement can unlock through the normal achievement pipeline.
+  const [secretComplete, setSecretComplete] = useState(0);
 
   useEffect(() => {
     setDeck(loadDeck());
@@ -140,6 +145,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setAchievementStore(loadAchievements());
     setShop(loadShop());
     setExplorerState(loadExplorerSettings());
+    setSecretComplete(loadSecretStore().rewarded ? 1 : 0);
+  }, []);
+
+  // The Secret Questline announces its reward grant; re-read every store.
+  useEffect(() => {
+    const handler = () => {
+      setShop(loadShop());
+      setBattles(loadBattleStore());
+      setSecretComplete(loadSecretStore().rewarded ? 1 : 0);
+    };
+    window.addEventListener(SECRET_REWARDS_EVENT, handler);
+    return () => window.removeEventListener(SECRET_REWARDS_EVENT, handler);
   }, []);
 
   const reloadStores = useCallback(() => {
@@ -151,6 +168,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setAchievementStore(loadAchievements());
     setShop(loadShop());
     setExplorerState(loadExplorerSettings());
+    setSecretComplete(loadSecretStore().rewarded ? 1 : 0);
   }, []);
 
   /* ------------------------------- journal -------------------------------- */
@@ -292,8 +310,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       ownedByDomain,
       totalByDomain,
       secretsFound: journal.entries.filter((e) => e.section === "secrets").length,
+      secretComplete,
     };
-  }, [stats, profile?.rank, passport, battles, collection, journal.entries]);
+  }, [stats, profile?.rank, passport, battles, collection, journal.entries, secretComplete]);
 
   const achievements = useMemo(
     () => evaluateAchievements(achievementStore, achievementCtx),
