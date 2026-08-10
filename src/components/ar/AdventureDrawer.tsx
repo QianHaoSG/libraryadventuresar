@@ -159,7 +159,7 @@ export function AdventureDrawer() {
             </div>
 
             {/* Panel content */}
-            <div className="scroll-hidden min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="scroll-hidden min-h-0 flex-1 overscroll-contain overflow-y-auto px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" style={{ WebkitOverflowScrolling: "touch" }}>
               {expanded && (
                 <div key={tab} className="animate-rise-in mx-auto w-full max-w-3xl">
                   {tab === "nearby" && <LocationPanel />}
