@@ -136,6 +136,9 @@ function makeCard(
   };
 }
 
+/** Legendary trophy card granted only for defeating the Secret Guardian. */
+export const SECRET_GUARDIAN_CARD_ID = "kc-guardian-unwritten";
+
 /** Hand-authored signature cards. Never remove entries — only append. */
 const SIGNATURE_CARDS: KnowledgeCard[] = [
 
