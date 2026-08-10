@@ -117,7 +117,7 @@ export function AdventureDrawer() {
       >
         <Drawer.Portal>
           <Drawer.Content
-            className="glass-strong fixed inset-x-0 bottom-0 z-40 flex h-[88dvh] flex-col rounded-t-[28px] outline-none"
+            className="glass-strong fixed inset-x-0 bottom-0 z-40 flex h-[100dvh] flex-col rounded-t-[28px] outline-none"
             aria-describedby={undefined}
           >
             <Drawer.Title className="sr-only">Adventure menu</Drawer.Title>
