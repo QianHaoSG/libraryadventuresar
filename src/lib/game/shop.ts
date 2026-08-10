@@ -277,8 +277,27 @@ export function loadShop(): ShopStore {
   };
 }
 
+/** Readable mirrors of the equipped slots, kept for external/debug inspection. */
+const MIRROR_KEYS: Record<CosmeticKind, string> = {
+  banner: "equippedBanner",
+  frame: "equippedAvatarBorder",
+  title: "equippedTitle",
+  sleeve: "equippedCardSleeve",
+  "companion-skin": "equippedCompanionSkin",
+  background: "equippedBackground",
+  "achievement-frame": "equippedAchievementFrame",
+};
+
 export function saveShop(store: ShopStore) {
   writeSlot("shop", store);
+  try {
+    for (const [kind, key] of Object.entries(MIRROR_KEYS)) {
+      const id = store.equipped[kind as CosmeticKind];
+      if (id) localStorage.setItem(key, id);
+    }
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 export function isOwnedCosmetic(store: ShopStore, id: string) {
