@@ -131,6 +131,7 @@ export default function ExplorationMap({
   accValRef.current = accuracy ?? 0;
 
   useEffect(() => {
+    console.log("[dbg] pos effect", !!mapRef.current, JSON.stringify(position));
     const map = mapRef.current;
     if (!map || !position) return;
     targetRef.current = position;
