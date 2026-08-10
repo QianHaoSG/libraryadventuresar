@@ -258,7 +258,7 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
 
             {!supported && (
               <p className="mt-3 text-[11px] text-muted-foreground">
-                This device cannot read barcodes directly — enter the ISBN below.
+                {cameraError ?? "This device cannot read barcodes directly — enter the ISBN below."}
               </p>
             )}
 
@@ -272,6 +272,28 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               />
               <QuestButton onClick={() => void handleIsbn(manual)}>Look up</QuestButton>
             </div>
+
+            {(detected || status !== "idle") && (
+              <div className="mt-3 rounded-2xl border border-border/70 px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+                <p>
+                  Detected ISBN: <span className="text-foreground">{detected || "—"}</span>
+                </p>
+                <p>
+                  Lookup status:{" "}
+                  <span className="text-foreground">
+                    {status === "searching"
+                      ? "Searching"
+                      : status === "found"
+                        ? "Found"
+                        : status === "not-found"
+                          ? "Not Found"
+                          : status === "error"
+                            ? "Error"
+                            : "Idle"}
+                  </span>
+                </p>
+              </div>
+            )}
           </>
         )}
 
