@@ -116,10 +116,18 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     (fn: (s: CompanionState) => CompanionState) => {
       setStore((prev) => {
         if (!prev || !def) return prev;
-        const current = prev.byCompanion[def.id] ?? createCompanionState(def);
-        const next: CompanionStore = {
+        // Merge with what is actually on disk so unlocks granted elsewhere
+        // (Secret Guardian rewards) are never overwritten by stale state.
+        const persisted = loadCompanionStore(prev.activeLibrary);
+        const base: CompanionStore = {
           ...prev,
-          byCompanion: { ...prev.byCompanion, [def.id]: fn(current) },
+          byCompanion: { ...prev.byCompanion, ...persisted.byCompanion },
+          selectedId: persisted.selectedId ?? prev.selectedId,
+        };
+        const current = base.byCompanion[def.id] ?? createCompanionState(def);
+        const next: CompanionStore = {
+          ...base,
+          byCompanion: { ...base.byCompanion, [def.id]: fn(current) },
         };
         saveCompanionStore(next);
         return next;
@@ -127,6 +135,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     },
     [def],
   );
+
 
   const flashMood = useCallback((m: Mood, ms = 2600) => {
     setMood(m);
