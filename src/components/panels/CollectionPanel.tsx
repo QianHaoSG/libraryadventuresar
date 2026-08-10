@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Filter, Search, Sparkles, X } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { CardDetailModal } from "@/components/cards/CardDetailModal";
+import { useCosmetics } from "@/components/cosmetics/CosmeticVisuals";
 import { Meter, RuneCard, SectionTitle } from "@/components/ar/Primitives";
 import { CARD_TYPES, RARITY_ORDER, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { allPackProgress } from "@/lib/cardPacks";
@@ -54,6 +56,7 @@ export function CollectionPanel() {
   const [sort, setSort] = useState<CollectionSort>("rarity");
   const [showFilters, setShowFilters] = useState(false);
   const [selected, setSelected] = useState<KnowledgeCard | null>(null);
+  const { sleeve: cardSleeve } = useCosmetics();
 
   const stats = useMemo(() => collectionStats(collection), [collection]);
   const packs = useMemo(() => allPackProgress(collection), [collection]);
