@@ -193,7 +193,7 @@ export default function ExplorationMap({
       rafRef.current = done ? null : requestAnimationFrame(step);
     };
     rafRef.current = requestAnimationFrame(step);
-  }, [position, radius, accuracy]);
+  }, [position, radius, accuracy, mapReady]);
 
   useEffect(
     () => () => {
