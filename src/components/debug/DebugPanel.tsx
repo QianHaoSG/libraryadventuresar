@@ -478,7 +478,7 @@ export function DebugPanel() {
             {secretStore.solved.length}
           </p>
           <Row>
-            <Btn onClick={() => { debugUnlockSecretQuest(); reloadSecret(); say("Secret Quest unlocked"); }}>
+            <Btn onClick={() => { debugUnlockSecretQuest(); reloadSecret(); say("Secret Quest unlocked successfully."); }}>
               Unlock Secret Quest
             </Btn>
             <Btn
