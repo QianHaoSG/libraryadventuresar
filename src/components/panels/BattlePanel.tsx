@@ -14,11 +14,12 @@ import {
   type BattleState,
 } from "@/lib/game/guardians";
 import type { KnowledgeCard } from "@/lib/knowledgeCards";
+import { packGuardianCard } from "@/lib/cardPacks";
 import { cn } from "@/lib/utils";
 
 export function BattlePanel() {
   const { profile, gainXp, gainCoins } = usePlayer();
-  const { notify } = useLibrary();
+  const { notify, awardCard } = useLibrary();
   const { deckStats, recordEvent, battles, logBattle } = useGame();
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [pickedCard, setPickedCard] = useState<KnowledgeCard | null>(null);
@@ -42,7 +43,12 @@ export function BattlePanel() {
     gainXp(reward.xp);
     gainCoins(reward.coins);
     recordEvent(library, { type: "reputation", amount: reward.reputation });
-    if (state.status === "won") recordEvent(library, { type: "guardian-defeated" });
+    if (state.status === "won") {
+      recordEvent(library, { type: "guardian-defeated" });
+      // The Guardian Legendary card exists only here — never in book rewards.
+      const legendary = packGuardianCard(library);
+      if (legendary) awardCard(legendary.cardId);
+    }
     logBattle(guardian.id, state.status === "won");
     notify(state.status === "won" ? "Guardian Defeated" : "The Guardian Endures");
   };

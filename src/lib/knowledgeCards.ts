@@ -1,3 +1,5 @@
+import { LIBRARY_DEFS, type LibraryDef } from "@/lib/libraries";
+
 /**
  * Knowledge Cards — collectible RPG cards representing knowledge domains.
  * Designed to be reused by Deck Builder, Guardian Battles, Library Rewards,
@@ -21,6 +23,12 @@ export type CardFrame = "wood" | "bronze" | "silver" | "gold" | "arcane";
 
 export type CollectionStatus = "unowned" | "owned" | "duplicate" | "maxed";
 
+/** Guardian cards drop only from Guardian Battles, Secret cards from secret quests. */
+export type CardType = "Normal" | "Guardian" | "Secret";
+
+export const CARD_TYPES: CardType[] = ["Normal", "Guardian", "Secret"];
+
+
 export type KnowledgeCard = {
   cardId: string;
   cardName: string;
@@ -33,9 +41,17 @@ export type KnowledgeCard = {
   rarity: CardRarity;
   cardLevel: number;
   experience: number;
+  /** Collection Set — always the owning library's pack name. */
   collectionSet: string;
   /** Library where this card can be obtained. */
   libraryOrigin: string;
+  /** Pack this card belongs to (see lib/cardPacks). */
+  packId: string;
+  /** Human-readable pack code, e.g. JUR-001. */
+  cardCode: string;
+  /** Normal cards drop from Knowledge Challenges; Guardian cards never do. */
+  cardType: CardType;
+
   /** Optional future expansion: the scanned book that produced this card. */
   bookSource: { isbn: string; title: string } | null;
   artwork: { gradient: string; icon: string };
@@ -86,13 +102,25 @@ function makeCard(
     | "artwork"
     | "cardFrame"
     | "bookSource"
-  > & { bookSource?: KnowledgeCard["bookSource"] },
+    | "packId"
+    | "cardCode"
+    | "cardType"
+  > & {
+    bookSource?: KnowledgeCard["bookSource"];
+    packId?: string;
+    cardCode?: string;
+    cardType?: CardType;
+  },
 ): KnowledgeCard {
   return {
     ...partial,
+    packId: partial.packId ?? "",
+    cardCode: partial.cardCode ?? "",
+    cardType: partial.cardType ?? "Normal",
     bookSource: partial.bookSource ?? null,
     artwork: DOMAIN_ART[partial.domain],
     cardFrame: RARITY_STYLE[partial.rarity].frame,
+
     cardLevel: 1,
     experience: 0,
     dateObtained: null,
@@ -102,8 +130,9 @@ function makeCard(
   };
 }
 
-/** Master catalogue. New cards can be appended freely. */
-export const CARD_CATALOGUE: KnowledgeCard[] = [
+/** Hand-authored signature cards. Never remove entries — only append. */
+const SIGNATURE_CARDS: KnowledgeCard[] = [
+
   makeCard({
     cardId: "kc-lantern-first-pages",
     cardName: "Lantern of First Pages",
@@ -226,6 +255,176 @@ export const CARD_CATALOGUE: KnowledgeCard[] = [
   }),
 ];
 
+/* ------------------------- generated library packs ------------------------ */
+
+/**
+ * Every library owns a Knowledge Pack made of MANY cards.
+ * The rarity mix below is configuration — change the numbers and every
+ * library pack resizes. Adding a new library to LIBRARY_DEFS automatically
+ * produces its pack, its cards and its Guardian Legendary card.
+ */
+export const PACK_RARITY_MIX: Record<Exclude<CardRarity, "Legendary">, number> = {
+  Common: 5,
+  Uncommon: 3,
+  Rare: 2,
+  Epic: 2,
+};
+
+/** Each library also gets exactly this many Guardian Legendary cards. */
+export const GUARDIAN_CARDS_PER_PACK = 1;
+
+export function packNameForLibrary(def: LibraryDef) {
+  const base = def.shortName.replace(/\s+(Public|Regional)(\s+Library)?$/i, "").replace(/\s+Library$/i, "");
+  return `${base} Knowledge Pack`;
+}
+
+export function packIdForLibrary(def: LibraryDef) {
+  return `pack-${def.id.replace(/^lib-/, "")}`;
+}
+
+/** Short uppercase code used in card codes, e.g. JUR-001. */
+export function packCodeForLibrary(def: LibraryDef) {
+  return def.id.replace(/^lib-/, "").replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase();
+}
+
+const RARITY_NOUNS: Record<Exclude<CardRarity, "Legendary">, string[]> = {
+  Common: ["Primer", "Reading Slip", "Shelf Marker", "Margin Note", "Borrowed Leaf", "Index Card"],
+  Uncommon: ["Compendium", "Cipher Wheel", "Lantern Sketch", "Field Journal"],
+  Rare: ["Codex", "Astrolabe", "Reliquary", "Sunken Chart"],
+  Epic: ["Grand Atlas", "Sealed Manuscript", "Oracle Lens", "Riddle Engine"],
+};
+
+const RARITY_POWER: Record<CardRarity, number> = {
+  Common: 110,
+  Uncommon: 175,
+  Rare: 250,
+  Epic: 320,
+  Legendary: 480,
+};
+
+const ABILITIES: Record<Exclude<CardRarity, "Legendary">, { name: string; detail: string }[]> = {
+  Common: [
+    { name: "Steady Reader", detail: "+3% XP from Knowledge Challenges." },
+    { name: "Quiet Focus", detail: "+2 coins per quest completed." },
+  ],
+  Uncommon: [
+    { name: "Shelf Sense", detail: "+8% Library Reputation at this library." },
+    { name: "Marginalia", detail: "+10 Knowledge Power while defending." },
+  ],
+  Rare: [
+    { name: "Deep Index", detail: "Reveals one extra hidden AR object per visit." },
+    { name: "Bound Insight", detail: "+15 Knowledge Power in Guardian Battles." },
+  ],
+  Epic: [
+    { name: "Archive Surge", detail: "+20% coins from book rewards." },
+    { name: "Living Pages", detail: "Guardian progress gains +12%." },
+  ],
+};
+
+const PACK_DOMAINS: KnowledgeDomain[] = [
+  "Fantasy",
+  "Science",
+  "History",
+  "Technology",
+  "Nature",
+  "Business",
+  "Biography",
+  "Arts",
+  "Languages",
+];
+
+function themeWord(theme: string) {
+  return theme.split(" ")[0] ?? theme;
+}
+
+function generatedNormals(def: LibraryDef, existing: KnowledgeCard[]): KnowledgeCard[] {
+  const out: KnowledgeCard[] = [];
+  const packId = packIdForLibrary(def);
+  const set = packNameForLibrary(def);
+  const word = themeWord(def.theme);
+  let seed = LIBRARY_DEFS.findIndex((l) => l.id === def.id);
+  if (seed < 0) seed = 0;
+
+  (Object.keys(PACK_RARITY_MIX) as Exclude<CardRarity, "Legendary">[]).forEach((rarity) => {
+    const have = existing.filter((c) => c.rarity === rarity && c.cardType === "Normal").length;
+    const need = Math.max(0, PACK_RARITY_MIX[rarity] - have);
+    for (let i = 0; i < need; i++) {
+      const nouns = RARITY_NOUNS[rarity];
+      const noun = nouns[i % nouns.length]!;
+      const domain = PACK_DOMAINS[(seed * 3 + out.length + i) % PACK_DOMAINS.length]!;
+      const ability = ABILITIES[rarity][(seed + i) % ABILITIES[rarity].length]!;
+      out.push(
+        makeCard({
+          cardId: `kc-${def.id.replace(/^lib-/, "")}-${rarity.toLowerCase()}-${i + 1}`,
+          cardName: `${word} ${noun}`,
+          domain,
+          genre: def.theme,
+          knowledgePower: RARITY_POWER[rarity] + i * 12,
+          passiveAbility: ability,
+          lore: `Catalogued deep inside the ${def.theme} of ${def.shortName}.`,
+          rarity,
+          collectionSet: set,
+          libraryOrigin: def.name,
+          packId,
+          cardType: "Normal",
+        }),
+      );
+    }
+  });
+
+  return out;
+}
+
+function guardianCard(def: LibraryDef): KnowledgeCard {
+  return makeCard({
+    cardId: `kc-guardian-${def.id.replace(/^lib-/, "")}`,
+    cardName: def.guardianName,
+    domain: PACK_DOMAINS[LIBRARY_DEFS.findIndex((l) => l.id === def.id) % PACK_DOMAINS.length]!,
+    genre: "Guardian Relic",
+    knowledgePower: RARITY_POWER.Legendary,
+    passiveAbility: {
+      name: "Warden's Mandate",
+      detail: `Command the ${def.theme}: +40 Knowledge Power against every Guardian.`,
+    },
+    lore: `Sealed within ${def.shortName}. Only the Explorer who defeats ${def.guardianName} may carry it.`,
+    rarity: "Legendary",
+    collectionSet: packNameForLibrary(def),
+    libraryOrigin: def.name,
+    packId: packIdForLibrary(def),
+    cardType: "Guardian",
+  });
+}
+
+function buildCatalogue(): KnowledgeCard[] {
+  const cards: KnowledgeCard[] = [];
+
+  for (const def of LIBRARY_DEFS) {
+    const packId = packIdForLibrary(def);
+    const set = packNameForLibrary(def);
+    // Signature cards keep their identity but join their library's pack.
+    const signature = SIGNATURE_CARDS.filter((c) => c.libraryOrigin === def.name).map((c) => ({
+      ...c,
+      packId,
+      collectionSet: set,
+    }));
+    const packCards = [...signature, ...generatedNormals(def, signature), guardianCard(def)];
+    const code = packCodeForLibrary(def);
+    packCards.forEach((c, i) => {
+      cards.push({ ...c, cardCode: `${code}-${String(i + 1).padStart(3, "0")}` });
+    });
+  }
+
+  // Any signature card whose library is not in LIBRARY_DEFS still belongs here.
+  for (const c of SIGNATURE_CARDS) {
+    if (!cards.some((x) => x.cardId === c.cardId)) cards.push(c);
+  }
+
+  return cards;
+}
+
+/** Master catalogue: signature cards + every generated library pack card. */
+export const CARD_CATALOGUE: KnowledgeCard[] = buildCatalogue();
+
 export function catalogueCard(cardId: string) {
   return CARD_CATALOGUE.find((c) => c.cardId === cardId) ?? null;
 }
@@ -233,6 +432,18 @@ export function catalogueCard(cardId: string) {
 export function cardsForLibrary(library: string) {
   return CARD_CATALOGUE.filter((c) => c.libraryOrigin === library);
 }
+
+/** Cards a Knowledge Challenge may award: normal cards only, never Guardian. */
+export function rewardableCardsForLibrary(library: string) {
+  return cardsForLibrary(library).filter(
+    (c) => c.cardType === "Normal" && c.rarity !== "Legendary",
+  );
+}
+
+export function guardianCardForLibrary(library: string) {
+  return CARD_CATALOGUE.find((c) => c.libraryOrigin === library && c.cardType === "Guardian") ?? null;
+}
+
 
 /* ------------------------------ persistence ------------------------------ */
 

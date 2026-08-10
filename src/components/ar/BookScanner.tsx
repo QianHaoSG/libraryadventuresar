@@ -17,7 +17,8 @@ import {
   saveScannedBooks,
   type ScannedBook,
 } from "@/lib/books";
-import { cardsForLibrary, CARD_CATALOGUE, type KnowledgeCard } from "@/lib/knowledgeCards";
+import { type KnowledgeCard } from "@/lib/knowledgeCards";
+import { rollPackCard } from "@/lib/cardPacks";
 import { domainForBook } from "@/lib/game/bookQuiz";
 import {
   findCompletion,
@@ -37,7 +38,7 @@ const REWARDS: RewardSummary = { xp: 50, coins: 20, reputation: 10, friendship: 
 
 /** ISBN scanner + RPG book popup. The AR camera behind stays untouched. */
 export function BookScanner({ onClose }: { onClose: () => void }) {
-  const { currentLibrary, awardCard, awardLibraryReputation, notify } = useLibrary();
+  const { currentLibrary, awardCard, awardLibraryReputation, notify, collection } = useLibrary();
   const { gainXp, gainCoins } = usePlayer();
   const { bond, celebrate } = useCompanion();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -253,11 +254,14 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
     bond(REWARDS.friendship);
     celebrate();
 
-    // The CURRENT library decides the pack — never the book's genre.
-    const pool = currentLibrary ? cardsForLibrary(currentLibrary.name) : [];
-    const packPool = pool.length > 0 ? pool : CARD_CATALOGUE;
-    const target = packPool[Math.floor(Math.random() * packPool.length)]!;
-    const granted = awardCard(target.cardId, { isbn: book.isbn, title: book.title });
+    // The CURRENT GPS library decides the pack — never the book's genre.
+    // Guardian Legendary cards are excluded from this pool by design.
+    const owned = collection.filter((c) => c.collectionStatus !== "unowned").map((c) => c.cardId);
+    const target = currentLibrary ? rollPackCard(currentLibrary.name, owned) : null;
+    const granted = target
+      ? awardCard(target.cardId, { isbn: book.isbn, title: book.title })
+      : null;
+
 
     const entry: CompletedBook = {
       isbn: book.isbn,

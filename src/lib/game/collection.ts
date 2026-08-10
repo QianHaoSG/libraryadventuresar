@@ -9,6 +9,7 @@ import {
   type CardRarity,
   type KnowledgeCard,
   type KnowledgeDomain,
+  type CardType,
 } from "@/lib/knowledgeCards";
 import type { CardStore } from "@/lib/knowledgeCards";
 
@@ -17,6 +18,10 @@ export type CollectionFilter = {
   domain: KnowledgeDomain | "All";
   rarity: CardRarity | "All";
   library: string | "All";
+  cardType: CardType | "All";
+  set: string | "All";
+  /** "all" | "owned" | "missing" — owned/missing collection state. */
+  ownership: "all" | "owned" | "missing";
   ownedOnly: boolean;
 };
 
@@ -27,6 +32,9 @@ export const DEFAULT_FILTER: CollectionFilter = {
   domain: "All",
   rarity: "All",
   library: "All",
+  cardType: "All",
+  set: "All",
+  ownership: "all",
   ownedOnly: false,
 };
 
@@ -61,6 +69,10 @@ export function filterCards(cards: KnowledgeCard[], filter: CollectionFilter) {
   const q = filter.search.trim().toLowerCase();
   return cards.filter((c) => {
     if (filter.ownedOnly && !isOwned(c)) return false;
+    if (filter.ownership === "owned" && !isOwned(c)) return false;
+    if (filter.ownership === "missing" && isOwned(c)) return false;
+    if (filter.cardType !== "All" && c.cardType !== filter.cardType) return false;
+    if (filter.set !== "All" && c.collectionSet !== filter.set) return false;
     if (filter.domain !== "All" && c.domain !== filter.domain) return false;
     if (filter.rarity !== "All" && c.rarity !== filter.rarity) return false;
     if (filter.library !== "All" && c.libraryOrigin !== filter.library) return false;
