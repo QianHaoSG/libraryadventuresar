@@ -16,8 +16,8 @@ import {
   type BattleState,
 } from "@/lib/game/guardians";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
-import { SECRET_CARD } from "@/lib/game/secretQuest";
-import type { KnowledgeCard } from "@/lib/knowledgeCards";
+import { grantSecretRewards } from "@/lib/game/secretRewards";
+import { SECRET_GUARDIAN_CARD_ID, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { packGuardianCard } from "@/lib/cardPacks";
 import { cn } from "@/lib/utils";
 
