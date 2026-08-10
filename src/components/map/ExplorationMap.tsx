@@ -190,7 +190,12 @@ export default function ExplorationMap({
       playerRef.current?.setLatLng(ll);
       radiusRef.current?.setLatLng(ll).setRadius(radiusValRef.current);
       accuracyRef.current?.setLatLng(ll).setRadius(accValRef.current);
+      // Keep the player in frame while following, without animated pan queues.
+      if (followRef.current && !map.getBounds().pad(-0.25).contains(ll)) {
+        map.setView(ll, map.getZoom(), { animate: false });
+      }
       rafRef.current = done ? null : requestAnimationFrame(step);
+
     };
     rafRef.current = requestAnimationFrame(step);
   }, [position, radius, accuracy, mapReady]);
