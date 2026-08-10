@@ -31,6 +31,8 @@ type CompanionContextValue = {
   setDialogueOpen: (open: boolean) => void;
   questOpen: boolean;
   setQuestOpen: (open: boolean) => void;
+  /** Re-reads the persisted companions (used by the developer Debug Panel). */
+  reloadStore: () => void;
 };
 
 const CompanionContext = createContext<CompanionContextValue | null>(null);
@@ -51,6 +53,11 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     setDialogueOpenState(open);
     writeSlot("ui", { ...readSlot<Record<string, unknown>>("ui", {}), dialogueOpen: open });
   }, []);
+
+  const reloadStore = useCallback(() => {
+    if (!library) return;
+    setStore(loadCompanionStore(library));
+  }, [library]);
 
   const moodTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -184,8 +191,9 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       setDialogueOpen,
       questOpen,
       setQuestOpen,
+      reloadStore,
     }),
-    [def, state, mood, say, speakIdle, greet, celebrate, bond, completeQuest, dialogueOpen, questOpen],
+    [def, state, mood, say, speakIdle, greet, celebrate, bond, completeQuest, dialogueOpen, questOpen, reloadStore],
   );
 
   return <CompanionContext.Provider value={value}>{children}</CompanionContext.Provider>;

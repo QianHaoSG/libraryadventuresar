@@ -19,6 +19,9 @@ import { AudioProvider } from "@/hooks/useAudio";
 import { AnnouncerProvider } from "@/hooks/useAnnouncer";
 import { ARViewProvider, useARView } from "@/hooks/useARView";
 import { AchievementToast } from "@/components/panels/AchievementToast";
+import { DebugProvider } from "@/hooks/useDebug";
+import { DebugPanel } from "@/components/debug/DebugPanel";
+import { DebugIndicator } from "@/components/debug/DebugIndicator";
 
 
 
@@ -52,6 +55,7 @@ function Index() {
           <LibraryProvider>
             <GameProvider>
               <SecretQuestProvider>
+                <DebugProvider>
                 <ChromeProvider>
                   <AudioProvider>
                     <AnnouncerProvider>
@@ -63,11 +67,14 @@ function Index() {
                           <Overlays />
                           <AdventureDrawer />
                           <ARLayer />
+                          <DebugIndicator />
+                          <DebugPanel />
                         </main>
                       </ARViewProvider>
                     </AnnouncerProvider>
                   </AudioProvider>
                 </ChromeProvider>
+                </DebugProvider>
               </SecretQuestProvider>
             </GameProvider>
           </LibraryProvider>
