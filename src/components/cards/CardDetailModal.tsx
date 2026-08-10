@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { BookOpen, Layers, Lock, Sparkles, X } from "lucide-react";
 import { Meter } from "@/components/ar/Primitives";
 import { CardSleeveLayer } from "@/components/cosmetics/CosmeticVisuals";
@@ -56,9 +57,9 @@ export function CardDetailModal({
 
   const dramatic = card.rarity === "Epic" || card.rarity === "Legendary";
 
-  return (
+  const overlay = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-background/75 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-background/75 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={`${card.cardName} details`}
@@ -255,4 +256,3 @@ export function CardDetailModal({
       </div>
     </div>
   );
-}
