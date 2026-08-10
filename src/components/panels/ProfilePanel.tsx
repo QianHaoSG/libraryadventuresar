@@ -232,7 +232,7 @@ export function ProfilePanel() {
               {kind === "frame" ? "Avatar frame" : kind}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {cosmeticsOfKind(kind)
+              {cosmeticsOfKind(kind, shop.owned)
                 .filter((c) => shop.owned.includes(c.id))
                 .map((c) => (
                   <button

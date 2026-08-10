@@ -24,6 +24,7 @@ import {
 } from "@/lib/game/reputation";
 import {
   GUARDIANS,
+  ALL_GUARDIANS,
   loadBattleStore,
   recordBattle,
   saveBattleStore,
@@ -364,7 +365,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Guardian victories
   useEffect(() => {
-    for (const guardian of GUARDIANS) {
+    for (const guardian of ALL_GUARDIANS) {
       const record = battles.byGuardian[guardian.id];
       if (!record || record.wins < 1) continue;
       addEntry({

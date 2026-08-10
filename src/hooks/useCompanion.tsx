@@ -2,7 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from "react";
 import { usePlayer } from "@/hooks/usePlayer";
 import {
+  activeCompanionDef,
   companionForLibrary,
+  isCompanionUnlocked,
+  selectCompanion as selectCompanionInStore,
+  unlockedCompanionDefs,
+  ALL_COMPANION_DEFS,
   companionLevelUp,
   createCompanionState,
   loadCompanionStore,
@@ -33,6 +38,15 @@ type CompanionContextValue = {
   setQuestOpen: (open: boolean) => void;
   /** Re-reads the persisted companions (used by the developer Debug Panel). */
   reloadStore: () => void;
+  /** Full catalogue, including secret companions. */
+  catalogue: CompanionDef[];
+  /** Companions the player has actually unlocked. */
+  unlocked: CompanionDef[];
+  isUnlocked: (id: string) => boolean;
+  /** Currently equipped companion id (null = follows the current library). */
+  selectedId: string | null;
+  /** Equips an unlocked companion; null returns to the library default. */
+  selectCompanion: (id: string | null) => void;
 };
 
 const CompanionContext = createContext<CompanionContextValue | null>(null);
@@ -68,6 +82,7 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       const base = prev ?? loadCompanionStore(library);
       const def = companionForLibrary(library);
       const next: CompanionStore = {
+        ...base,
         activeLibrary: library,
         byCompanion: {
           ...base.byCompanion,
@@ -79,7 +94,22 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     });
   }, [library]);
 
-  const def = library ? companionForLibrary(library) : null;
+  const def = library ? activeCompanionDef(store, library) : null;
+
+  const catalogue = ALL_COMPANION_DEFS;
+  const unlocked = useMemo(() => (store ? unlockedCompanionDefs(store) : []), [store]);
+  const isUnlocked = useCallback(
+    (id: string) => (store ? isCompanionUnlocked(store, id) : false),
+    [store],
+  );
+  const selectCompanion = useCallback((id: string | null) => {
+    setStore((prev) => {
+      if (!prev) return prev;
+      const next = selectCompanionInStore(prev, id);
+      if (next !== prev) saveCompanionStore(next);
+      return next;
+    });
+  }, []);
   const state = def && store ? (store.byCompanion[def.id] ?? null) : null;
 
   const patch = useCallback(
@@ -192,9 +222,15 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
       questOpen,
       setQuestOpen,
       reloadStore,
+      catalogue,
+      unlocked,
+      isUnlocked,
+      selectedId: store?.selectedId ?? null,
+      selectCompanion,
     }),
-    [def, state, mood, say, speakIdle, greet, celebrate, bond, completeQuest, dialogueOpen, questOpen, reloadStore],
+    [def, state, mood, say, speakIdle, greet, celebrate, bond, completeQuest, dialogueOpen, questOpen, reloadStore, catalogue, unlocked, isUnlocked, store?.selectedId, selectCompanion],
   );
+
 
   return <CompanionContext.Provider value={value}>{children}</CompanionContext.Provider>;
 }

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Check, Lock, Sparkles } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
-import { COMPANIONS, LIBRARIES, RANKS, rankFor, xpProgress } from "@/lib/profile";
+import { LIBRARIES, RANKS, rankFor, xpProgress } from "@/lib/profile";
+import { useCompanion } from "@/hooks/useCompanion";
+
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import { cn } from "@/lib/utils";
 import { DeveloperAccess } from "@/components/debug/DeveloperAccess";
@@ -124,27 +126,62 @@ export function MapPanel() {
 
 export function SettingsPanel() {
   const { profile, update, reset } = usePlayer();
+  const { catalogue, isUnlocked, selectedId, selectCompanion, def } = useCompanion();
   if (!profile) return null;
+  const activeId = selectedId ?? def?.id ?? null;
   return (
     <div className="space-y-4">
       <SectionTitle title="Settings" hint="Stored locally on this device" />
       <RuneCard>
         <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">Companion</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Companions unlock as you visit their libraries. Some are hidden.
+        </p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {COMPANIONS.map((c) => (
-            <button
-              key={c}
-              onClick={() => update((p) => ({ ...p, companion: c }))}
-              className={cn(
-                "rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
-                profile.companion === c ? "gold-fill" : "glass-panel text-muted-foreground",
-              )}
-            >
-              {c}
-            </button>
-          ))}
+          {catalogue.map((c) => {
+            const unlocked = isUnlocked(c.id);
+            const active = activeId === c.id;
+            return (
+              <button
+                key={c.id}
+                disabled={!unlocked}
+                onClick={() => {
+                  if (!unlocked) return;
+                  selectCompanion(c.id);
+                  update((p) => ({ ...p, companion: c.name }));
+                }}
+                title={unlocked ? c.library : `Locked — ${c.library}`}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+                  active
+                    ? "gold-fill"
+                    : unlocked
+                      ? "glass-panel text-muted-foreground"
+                      : "glass-panel text-muted-foreground/50",
+                )}
+              >
+                {unlocked ? (
+                  active ? (
+                    <Check className="h-3 w-3" />
+                  ) : null
+                ) : (
+                  <Lock className="h-3 w-3" />
+                )}
+                {c.name}
+              </button>
+            );
+          })}
         </div>
+        {selectedId && (
+          <button
+            onClick={() => selectCompanion(null)}
+            className="mt-2 text-[11px] text-muted-foreground underline"
+          >
+            Follow the current library instead
+          </button>
+        )}
       </RuneCard>
+
 
       <RuneCard>
         <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">Rank ladder</p>

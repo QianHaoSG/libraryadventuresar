@@ -69,7 +69,9 @@ export function KnowledgeCardView({
         <div className="min-w-0 flex-1">
           <p className="truncate pr-14 text-sm font-semibold text-foreground">{card.cardName}</p>
           <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-            {card.rarity} · {card.domain} · Lv {card.cardLevel}
+            {card.rarity}
+            {card.cardType !== "Normal" ? ` · ${card.cardType}` : ""} · {card.domain} · Lv{" "}
+            {card.cardLevel}
           </p>
           {!compact && (
             <>
