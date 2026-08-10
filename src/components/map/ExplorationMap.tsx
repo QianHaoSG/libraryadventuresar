@@ -68,7 +68,9 @@ export default function ExplorationMap({
   const poisRef = useRef<Record<string, L.Marker>>({});
   const pickRef = useRef(pickingLocation);
   pickRef.current = pickingLocation;
+  const followRef = useRef(true);
   const [mapReady, setMapReady] = useState(0);
+
 
   /* ------------------------------ bootstrap ----------------------------- */
   useEffect(() => {
