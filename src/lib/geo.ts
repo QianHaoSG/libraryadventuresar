@@ -6,7 +6,22 @@ export type LatLng = { lat: number; lng: number };
 export const LOW_ACCURACY_THRESHOLD = 15;
 
 /** Ignore jitter smaller than this (metres) so the marker stops twitching. */
-export const DEADBAND_METRES = 2;
+export const DEADBAND_METRES = 3;
+
+/** Shortest signed angular difference a -> b, in degrees (-180..180). */
+export function angleDelta(a: number, b: number) {
+  return ((((b - a) % 360) + 540) % 360) - 180;
+}
+
+/** Low-pass a compass heading so the cone glides instead of snapping. */
+export function smoothHeading(prev: number | null, next: number, alpha = 0.2) {
+  if (prev == null || Number.isNaN(prev)) return next;
+  const d = angleDelta(prev, next);
+  if (Math.abs(d) < 1.5) return prev; // deadband against compass noise
+  if (Math.abs(d) > 90) return next; // real turn: snap
+  return (prev + d * alpha + 360) % 360;
+}
+
 
 /** Exponential moving average weight for a new fix (0..1). */
 export function emaAlpha(accuracy: number) {
