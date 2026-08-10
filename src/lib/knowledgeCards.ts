@@ -56,7 +56,11 @@ export type KnowledgeCard = {
 
   /** Optional future expansion: the scanned book that produced this card. */
   bookSource: { isbn: string; title: string } | null;
-  artwork: { gradient: string; icon: string };
+  /**
+   * Card artwork. `image` is the optional generated illustration; when it is
+   * absent the gradient + icon fallback is used (all existing cards).
+   */
+  artwork: { image?: string; gradient: string; icon: string; alt?: string };
   cardFrame: CardFrame;
   dateObtained: string | null;
   firstOwner: string | null;
