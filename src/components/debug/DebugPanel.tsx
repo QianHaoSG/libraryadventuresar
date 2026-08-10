@@ -151,6 +151,18 @@ export function DebugPanel() {
         </button>
       </header>
 
+      {toast && (
+        <p
+          role="status"
+          aria-live="polite"
+          className="border-b border-border/50 bg-primary/10 px-4 py-2 text-[11px] font-semibold text-primary"
+        >
+          {toast}
+        </p>
+      )}
+
+
+
       <div
         className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))]"
         style={{ WebkitOverflowScrolling: "touch" }}
