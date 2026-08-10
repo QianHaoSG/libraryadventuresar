@@ -1,31 +1,42 @@
-import { useMemo, useState } from "react";
-import { Check, Coins, Lock, ShoppingBag } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Coins, Eye, Lock, ShoppingBag, Sparkles, UserRound } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useGame } from "@/hooks/useGame";
 import { QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
+import { ExplorerProfile } from "@/components/panels/ProfilePanel";
+import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
+import { AvatarFrame, PlayerTitleTag } from "@/components/cosmetics/CosmeticVisuals";
 import { COSMETIC_KINDS, cosmeticsOfKind, type Cosmetic, type CosmeticKind } from "@/lib/game/shop";
+import { cosmeticTier, skinStyle, TIER_LABEL } from "@/lib/game/cosmetics";
 import { cn } from "@/lib/utils";
 
 function CosmeticTile({
   cosmetic,
   owned,
   equipped,
+  previewing,
   affordable,
   onBuy,
   onEquip,
+  onPreview,
 }: {
   cosmetic: Cosmetic;
   owned: boolean;
   equipped: boolean;
+  previewing: boolean;
   affordable: boolean;
   onBuy: () => void;
   onEquip: () => void;
+  onPreview: () => void;
 }) {
+  const tier = cosmeticTier(cosmetic);
   return (
-    <RuneCard>
+    <RuneCard className={cn(previewing && "rune-ring")}>
       <div className="flex items-start gap-3">
-        <span
-          className="h-12 w-12 shrink-0 rounded-xl"
+        <button
+          onClick={onPreview}
+          aria-label={`Preview ${cosmetic.name}`}
+          className="h-12 w-12 shrink-0 rounded-xl transition-transform active:scale-95"
           style={{ background: cosmetic.preview, boxShadow: `0 0 0 1px ${cosmetic.accent ?? "var(--border)"}` }}
         />
         <div className="min-w-0 flex-1">
@@ -40,10 +51,13 @@ function CosmeticTile({
               {equipped ? "Equipped" : owned ? "Owned" : `${cosmetic.price}c`}
             </span>
           </div>
+          <p className="text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
+            {TIER_LABEL[tier]}
+          </p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
             {cosmetic.description}
           </p>
-          <div className="mt-2.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {owned ? (
               <QuestButton variant={equipped ? "gold" : "forest"} onClick={onEquip}>
                 {equipped ? (
@@ -62,10 +76,76 @@ function CosmeticTile({
                 </span>
               </QuestButton>
             )}
+            <button
+              onClick={onPreview}
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase transition-all active:scale-95"
+              aria-label={`Preview ${cosmetic.name}`}
+            >
+              <Eye className="h-3 w-3" /> Preview
+            </button>
           </div>
         </div>
       </div>
     </RuneCard>
+  );
+}
+
+/** Live preview — never equips anything, it only shows what EQUIP would do. */
+function PreviewStage({ cosmetic }: { cosmetic: Cosmetic }) {
+  const { collection } = useGame();
+  const sampleCard = collection[0] ?? null;
+  const skin = skinStyle(cosmetic);
+
+  if (cosmetic.kind === "sleeve") {
+    return sampleCard ? (
+      <KnowledgeCardView card={sampleCard} compact sleeve={cosmetic} />
+    ) : (
+      <p className="text-[11px] text-muted-foreground">Collect a card to preview sleeves.</p>
+    );
+  }
+
+  if (cosmetic.kind === "companion-skin") {
+    return (
+      <div className="flex items-center gap-3">
+        <span
+          className="relative grid h-16 w-16 place-items-center overflow-hidden rounded-full ring-2"
+          style={{ background: "var(--gradient-forest)", ["--tw-ring-color" as string]: skin.ring }}
+        >
+          <Sparkles className="h-6 w-6 text-primary" />
+          {skin.tint && (
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-full mix-blend-overlay"
+              style={{ background: skin.tint, opacity: skin.tintOpacity }}
+            />
+          )}
+        </span>
+        <p className="text-[11px] text-muted-foreground">
+          Your active companion keeps its name and abilities — only the coat changes.
+        </p>
+      </div>
+    );
+  }
+
+  if (cosmetic.kind === "achievement-frame") {
+    return (
+      <div className="flex items-center gap-3">
+        <AvatarFrame cosmetic={cosmetic} size={56} radius={16}>
+          <UserRound className="h-6 w-6 text-primary" />
+        </AvatarFrame>
+        <p className="text-[11px] text-muted-foreground">Frames your unlocked achievement badges.</p>
+      </div>
+    );
+  }
+
+  return (
+    <ExplorerProfile
+      compact
+      previewBanner={cosmetic.kind === "banner" ? cosmetic : undefined}
+      previewFrame={cosmetic.kind === "frame" ? cosmetic : undefined}
+      previewTitle={cosmetic.kind === "title" ? cosmetic : undefined}
+      previewBackground={cosmetic.kind === "background" ? cosmetic : undefined}
+    />
   );
 }
 
@@ -74,9 +154,17 @@ export function ShopPanel() {
   const { shop, purchase, equip, equipped } = useGame();
   const [kind, setKind] = useState<CosmeticKind>("banner");
   const [notice, setNotice] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
 
   const items = useMemo(() => cosmeticsOfKind(kind), [kind]);
   const coins = profile?.coins ?? 0;
+
+  // Preview follows the open category, starting from what is already equipped.
+  useEffect(() => setPreviewId(null), [kind]);
+  const preview = useMemo(
+    () => items.find((c) => c.id === previewId) ?? equipped(kind),
+    [items, previewId, equipped, kind],
+  );
 
   return (
     <div className="space-y-4">
@@ -126,6 +214,33 @@ export function ShopPanel() {
         ))}
       </div>
 
+      {/* Live preview — updates on selection, equips nothing until EQUIP. */}
+      <RuneCard>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+            Preview · {preview.name}
+          </p>
+          {equipped(kind).id === preview.id ? (
+            <span className="text-[9px] tracking-[0.14em] text-primary uppercase">Equipped</span>
+          ) : (
+            <PlayerTitleTag cosmetic={preview} className="max-w-[45%]" />
+          )}
+        </div>
+        <PreviewStage cosmetic={preview} />
+        {shop.owned.includes(preview.id) && equipped(kind).id !== preview.id && (
+          <div className="mt-2.5">
+            <QuestButton
+              onClick={() => {
+                equip(preview.id);
+                setNotice(`${preview.name} equipped.`);
+              }}
+            >
+              Equip {preview.name}
+            </QuestButton>
+          </div>
+        )}
+      </RuneCard>
+
       <div className="grid gap-2.5 sm:grid-cols-2">
         {items.map((c) => (
           <CosmeticTile
@@ -133,15 +248,19 @@ export function ShopPanel() {
             cosmetic={c}
             owned={shop.owned.includes(c.id)}
             equipped={equipped(c.kind).id === c.id}
+            previewing={preview.id === c.id}
             affordable={coins >= c.price}
             onBuy={() => {
               const res = purchase(c.id);
+              setPreviewId(c.id);
               setNotice(res.ok ? `${c.name} acquired.` : (res.reason ?? "Purchase failed."));
             }}
             onEquip={() => {
               equip(c.id);
+              setPreviewId(c.id);
               setNotice(`${c.name} equipped.`);
             }}
+            onPreview={() => setPreviewId(c.id)}
           />
         ))}
       </div>
