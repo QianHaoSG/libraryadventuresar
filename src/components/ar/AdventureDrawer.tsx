@@ -68,7 +68,7 @@ export function AdventureDrawer() {
   const [snap, setSnap] = useState<Snap>(PEEK);
   const [tab, setTab] = useState<TabId>("nearby");
   const { visible: secretVisible } = useSecretQuest();
-  const { setHidden: setChromeHidden, setDrawerOpen } = useChrome();
+  const { setDrawerOpen } = useChrome();
   const tabs = secretVisible ? [...TABS, SECRET_TAB] : TABS;
 
   const expanded = snap === FULL;
@@ -84,8 +84,8 @@ export function AdventureDrawer() {
     writeSlot("explorer", { ...prev, tab });
   }, [tab]);
 
-  useEffect(() => setChromeHidden(!open), [open, setChromeHidden]);
-  useEffect(() => setDrawerOpen(expanded), [expanded, setDrawerOpen]);
+  /* Hiding the sheet must never hide the rest of the AR chrome. */
+  useEffect(() => setDrawerOpen(open && expanded), [open, expanded, setDrawerOpen]);
 
   return (
     <>
