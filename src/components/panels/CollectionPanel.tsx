@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Filter, Search, Sparkles, X } from "lucide-react";
+import { Filter, Search } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
 import { CardDetailModal } from "@/components/cards/CardDetailModal";
