@@ -59,7 +59,12 @@ type LibraryContextValue = {
   completeQuest: (id: string) => void;
   claimDailyBonus: () => void;
   collection: KnowledgeCard[];
-  awardCard: (cardId: string, bookSource?: KnowledgeCard["bookSource"]) => KnowledgeCard | null;
+  awardCard: (
+    cardId: string,
+    bookSource?: KnowledgeCard["bookSource"],
+  ) => { card: KnowledgeCard; isNew: boolean } | null;
+  /** Adds reputation to the current library (used by the Knowledge Challenge). */
+  awardLibraryReputation: (amount: number) => void;
 };
 
 const LibraryContext = createContext<LibraryContextValue | null>(null);
@@ -154,19 +159,43 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const awardCard = useCallback(
     (cardId: string, bookSource?: KnowledgeCard["bookSource"]) => {
-      let granted: KnowledgeCard | null = null;
-      setCardStore((prev) => {
-        const res = grantCard(prev, cardId, profile?.explorerName ?? "Explorer", bookSource);
-        granted = res.card;
-        if (res.card) saveCardStore(res.store);
-        return res.card ? res.store : prev;
-      });
+      // Grant synchronously against the persisted store so callers get the card back.
+      const res = grantCard(loadCardStore(), cardId, profile?.explorerName ?? "Explorer", bookSource);
+      if (!res.card) return null;
+      saveCardStore(res.store);
+      setCardStore(res.store);
       emitCompanionEvent({ type: "card" });
       notify("Knowledge Card Acquired");
-      return granted;
+      return { card: res.card, isNew: res.isNew };
     },
     [profile, notify],
   );
+
+  const awardLibraryReputation = useCallback(
+    (amount: number) => {
+      if (!currentLibrary || amount <= 0) return;
+      setStore((prev) => {
+        if (!prev) return prev;
+        const cur = prev.byLibrary[currentLibrary.id];
+        if (!cur) return prev;
+        const updated = applyLibraryRewards(cur, { reputation: amount, guardian: 0 });
+        const next: LibraryStore = {
+          byLibrary: { ...prev.byLibrary, [currentLibrary.id]: updated },
+        };
+        saveLibraryStore(next);
+        return next;
+      });
+      update((p) => ({
+        ...p,
+        reputation: {
+          ...p.reputation,
+          [currentLibrary.name]: (p.reputation[currentLibrary.name] ?? 0) + amount,
+        },
+      }));
+    },
+    [currentLibrary, update],
+  );
+
 
   const completeQuest = useCallback(
     (id: string) => {
@@ -248,6 +277,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       claimDailyBonus,
       collection,
       awardCard,
+      awardLibraryReputation,
     }),
     [
       geoStatus,
@@ -265,6 +295,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       claimDailyBonus,
       collection,
       awardCard,
+      awardLibraryReputation,
     ],
   );
 
