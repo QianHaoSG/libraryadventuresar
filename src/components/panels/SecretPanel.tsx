@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 /** Only mounted by the drawer once the questline has awoken. */
 export function SecretPanel() {
-  const { store, clue, progress, whisper } = useSecretQuest();
+  const { store, clue, progress, whisper, rewardState } = useSecretQuest();
   const done = store.stage === "complete";
 
   return (
@@ -66,10 +66,22 @@ export function SecretPanel() {
         <>
           <SectionTitle title="Spoils of the Unwritten" />
           <div className="grid grid-cols-2 gap-2">
-            <StatPill label="Secret Companion" value={SECRET_COMPANION.name} />
-            <StatPill label="Secret Card" value={SECRET_CARD.cardName} />
-            <StatPill label="Explorer Title" value={SECRET_TITLE} />
-            <StatPill label="Secret Guardian" value={SECRET_GUARDIAN.name} />
+            <StatPill
+              label={rewardState.companion ? "Companion · Unlocked" : "Companion · Pending"}
+              value={SECRET_COMPANION.name}
+            />
+            <StatPill
+              label={rewardState.card ? "Card · In collection" : "Card · Pending"}
+              value={SECRET_CARD.cardName}
+            />
+            <StatPill
+              label={rewardState.title ? "Title · Equipped" : "Title · Pending"}
+              value={SECRET_TITLE}
+            />
+            <StatPill
+              label={rewardState.guardian ? "Guardian · Defeated" : "Guardian · Pending"}
+              value={SECRET_GUARDIAN.name}
+            />
           </div>
 
           <RuneCard glow className="secret-ring flex items-center gap-3">
