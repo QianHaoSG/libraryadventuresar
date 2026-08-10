@@ -56,7 +56,7 @@ const SECRET_TAB = { id: "secret", label: "???", icon: Eye } as const;
 type TabId = (typeof TABS)[number]["id"] | typeof SECRET_TAB.id;
 
 const PEEK = "170px";
-const FULL = 0.88;
+const FULL = 1;
 type Snap = string | number | null;
 
 /**
@@ -117,7 +117,7 @@ export function AdventureDrawer() {
       >
         <Drawer.Portal>
           <Drawer.Content
-            className="glass-strong fixed inset-x-0 bottom-0 z-40 flex h-[88dvh] flex-col rounded-t-[28px] outline-none"
+            className="glass-strong fixed inset-x-0 bottom-0 z-40 flex h-[100dvh] flex-col rounded-t-[28px] outline-none"
             aria-describedby={undefined}
           >
             <Drawer.Title className="sr-only">Adventure menu</Drawer.Title>
@@ -159,7 +159,7 @@ export function AdventureDrawer() {
             </div>
 
             {/* Panel content */}
-            <div className="scroll-hidden min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="scroll-hidden min-h-0 flex-1 overscroll-contain overflow-y-auto px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" style={{ WebkitOverflowScrolling: "touch" }}>
               {expanded && (
                 <div key={tab} className="animate-rise-in mx-auto w-full max-w-3xl">
                   {tab === "nearby" && <LocationPanel />}
