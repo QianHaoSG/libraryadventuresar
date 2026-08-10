@@ -563,7 +563,9 @@
   border-right: 9px solid transparent;
   border-bottom: 20px solid color-mix(in oklab, var(--gold-soft) 80%, transparent);
   transform-origin: 50% 70%;
+  transition: transform 250ms linear;
   margin-bottom: 20px;
+
 }
 
 .poi-marker {

@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
-import { smoothPosition, type LatLng } from "@/lib/geo";
+import { smoothPosition, smoothHeading, type LatLng } from "@/lib/geo";
 import { readSlot, writeSlot } from "@/lib/game/storage";
 
 export type GeoStatus = "idle" | "locating" | "ready" | "denied" | "unsupported";
@@ -94,8 +94,9 @@ export function GeoProvider({ children }: { children: ReactNode }) {
         smoothRef.current = blended;
         setSmoothed(blended);
         if (typeof p.coords.heading === "number" && !Number.isNaN(p.coords.heading)) {
-          setHeading(p.coords.heading);
+          setHeading((h) => smoothHeading(h, p.coords.heading as number));
         }
+
       },
       () => setStatus("denied"),
       {
@@ -112,9 +113,14 @@ export function GeoProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return;
     const onOrient = (e: DeviceOrientationEvent & { webkitCompassHeading?: number }) => {
       const webkit = e.webkitCompassHeading;
-      if (typeof webkit === "number" && !Number.isNaN(webkit)) setHeading(webkit);
-      else if (typeof e.alpha === "number") setHeading((360 - e.alpha) % 360);
+      if (typeof webkit === "number" && !Number.isNaN(webkit)) {
+        setHeading((h) => smoothHeading(h, webkit));
+      } else if (typeof e.alpha === "number") {
+        const deg = (360 - e.alpha) % 360;
+        setHeading((h) => smoothHeading(h, deg));
+      }
     };
+
     window.addEventListener("deviceorientationabsolute", onOrient as EventListener);
     window.addEventListener("deviceorientation", onOrient as EventListener);
     return () => {

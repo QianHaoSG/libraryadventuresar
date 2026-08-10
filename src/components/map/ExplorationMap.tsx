@@ -22,7 +22,7 @@ type Props = {
 
 const FALLBACK: LatLng = { lat: 1.3521, lng: 103.8198 }; // Singapore
 
-function avatarIcon(heading: number | null) {
+function avatarIcon() {
   return L.divIcon({
     className: "",
     iconSize: [46, 46],
@@ -30,11 +30,12 @@ function avatarIcon(heading: number | null) {
     html: `
       <div class="player-marker">
         <span class="player-marker__pulse"></span>
-        <span class="player-marker__cone" style="transform: rotate(${heading ?? 0}deg)"></span>
+        <span class="player-marker__cone" style="transform: rotate(0deg)"></span>
         <span class="player-marker__dot"></span>
       </div>`,
   });
 }
+
 
 function poiIcon(active: boolean, hasQuest: boolean) {
   return L.divIcon({
@@ -113,26 +114,32 @@ export default function ExplorationMap({
   }, []);
 
   /* -------------------------- player + circles -------------------------- */
+  const targetRef = useRef<LatLng | null>(null);
+  const animRef = useRef<LatLng | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const radiusValRef = useRef(radius);
+  const accValRef = useRef(accuracy ?? 0);
+  radiusValRef.current = radius;
+  accValRef.current = accuracy ?? 0;
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !position) return;
-    const latlng: L.LatLngExpression = [position.lat, position.lng];
+    targetRef.current = position;
 
     if (!playerRef.current) {
-      playerRef.current = L.marker(latlng, {
-        icon: avatarIcon(heading),
+      animRef.current = position;
+      playerRef.current = L.marker([position.lat, position.lng], {
+        icon: avatarIcon(),
         zIndexOffset: 1000,
         interactive: false,
         alt: "Your position",
       }).addTo(map);
-      map.setView(latlng, 17, { animate: true });
-    } else {
-      playerRef.current.setLatLng(latlng);
-      playerRef.current.setIcon(avatarIcon(heading));
+      map.setView([position.lat, position.lng], 17, { animate: true });
     }
 
     if (!radiusRef.current) {
-      radiusRef.current = L.circle(latlng, {
+      radiusRef.current = L.circle([position.lat, position.lng], {
         radius,
         color: "#e8c97a",
         weight: 1.5,
@@ -140,14 +147,11 @@ export default function ExplorationMap({
         fillOpacity: 0.08,
         interactive: false,
       }).addTo(map);
-    } else {
-      radiusRef.current.setLatLng(latlng).setRadius(radius);
     }
 
-    const acc = accuracy ?? 0;
     if (!accuracyRef.current) {
-      accuracyRef.current = L.circle(latlng, {
-        radius: acc,
+      accuracyRef.current = L.circle([position.lat, position.lng], {
+        radius: accuracy ?? 0,
         color: "#7fd1a6",
         weight: 1,
         opacity: 0.5,
@@ -155,10 +159,47 @@ export default function ExplorationMap({
         fillOpacity: 0.12,
         interactive: false,
       }).addTo(map);
-    } else {
-      accuracyRef.current.setLatLng(latlng).setRadius(acc);
     }
-  }, [position, heading, accuracy, radius]);
+
+    // Glide toward the newest fix instead of snapping to it each update.
+    if (rafRef.current != null) return;
+    const step = () => {
+      const target = targetRef.current;
+      const cur = animRef.current;
+      if (!target || !cur) {
+        rafRef.current = null;
+        return;
+      }
+      const next = {
+        lat: cur.lat + (target.lat - cur.lat) * 0.12,
+        lng: cur.lng + (target.lng - cur.lng) * 0.12,
+      };
+      const done =
+        Math.abs(target.lat - next.lat) < 1e-7 && Math.abs(target.lng - next.lng) < 1e-7;
+      const p = done ? target : next;
+      animRef.current = p;
+      const ll: L.LatLngExpression = [p.lat, p.lng];
+      playerRef.current?.setLatLng(ll);
+      radiusRef.current?.setLatLng(ll).setRadius(radiusValRef.current);
+      accuracyRef.current?.setLatLng(ll).setRadius(accValRef.current);
+      rafRef.current = done ? null : requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+  }, [position, radius, accuracy]);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+    },
+    [],
+  );
+
+  /* ------------------------- heading (cone only) ------------------------ */
+  useEffect(() => {
+    const el = playerRef.current?.getElement()?.querySelector<HTMLElement>(".player-marker__cone");
+    if (el) el.style.transform = `rotate(${heading ?? 0}deg)`;
+  }, [heading, position]);
+
 
   /* ------------------------------ recenter ------------------------------ */
   useEffect(() => {
