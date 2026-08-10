@@ -24,6 +24,8 @@ export function BattlePanel() {
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [pickedCard, setPickedCard] = useState<KnowledgeCard | null>(null);
   const [rewarded, setRewarded] = useState(false);
+  // Feedback for the question just answered is shown before the next one.
+  const [showFeedback, setShowFeedback] = useState(false);
 
   const library = profile?.currentLibrary ?? "";
   const guardian = useMemo(() => guardianForLibrary(library), [library]);
@@ -34,6 +36,7 @@ export function BattlePanel() {
     setBattle(startBattle(guardian, deckStats.cards));
     setPickedCard(deckStats.cards[0] ?? null);
     setRewarded(false);
+    setShowFeedback(false);
   };
 
   const finish = (state: BattleState) => {
@@ -58,6 +61,7 @@ export function BattlePanel() {
     const next = answerQuestion(battle, pickedCard, choiceIndex);
     setBattle(next);
     setPickedCard(next.deck[next.index % next.deck.length] ?? null);
+    setShowFeedback(true);
     if (next.status !== "active") finish(next);
   };
 
@@ -126,7 +130,7 @@ export function BattlePanel() {
         )}
       </RuneCard>
 
-      {battle && battle.status === "active" && question && (
+      {battle && battle.status === "active" && question && !showFeedback && (
         <>
           <SectionTitle title="Choose your card" hint={`Round ${battle.index + 1}/${battle.questions.length}`} />
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -147,7 +151,7 @@ export function BattlePanel() {
 
           <RuneCard>
             <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-              {question.domain} · Difficulty {question.difficulty}
+              {question.domain} · {question.category} · {question.difficultyLabel}
             </p>
             <p className="mt-1.5 text-sm font-semibold">{question.prompt}</p>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -165,7 +169,33 @@ export function BattlePanel() {
         </>
       )}
 
-      {battle && battle.status !== "active" && (
+      {battle?.feedback && showFeedback && (
+        <RuneCard glow={battle.feedback.correct}>
+          <p
+            className={cn(
+              "font-display text-lg",
+              battle.feedback.correct ? "gold-text" : "text-[color:var(--ember)]",
+            )}
+          >
+            {battle.feedback.correct ? "Correct!" : "Incorrect!"}
+          </p>
+          {!battle.feedback.correct && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Answer: {battle.feedback.answer}
+            </p>
+          )}
+          <p className="mt-1.5 text-sm text-muted-foreground">{battle.feedback.explanation}</p>
+          <div className="mt-3">
+            <QuestButton onClick={() => setShowFeedback(false)}>
+              {battle.status === "active"
+                ? `Next question (${battle.index + 1}/${battle.questions.length})`
+                : "Continue"}
+            </QuestButton>
+          </div>
+        </RuneCard>
+      )}
+
+      {battle && battle.status !== "active" && !showFeedback && (
         <RuneCard glow={battle.status === "won"}>
           <p className="font-display gold-text text-lg">
             {battle.status === "won" ? "Victory!" : "The Guardian Holds"}
