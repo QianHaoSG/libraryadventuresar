@@ -124,7 +124,7 @@ function makeCard(
     cardCode: partial.cardCode ?? "",
     cardType: partial.cardType ?? "Normal",
     bookSource: partial.bookSource ?? null,
-    artwork: DOMAIN_ART[partial.domain],
+    artwork: { ...DOMAIN_ART[partial.domain] },
     cardFrame: RARITY_STYLE[partial.rarity].frame,
 
     cardLevel: 1,
