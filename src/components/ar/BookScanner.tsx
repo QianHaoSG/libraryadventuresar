@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, ScanLine, X } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { usePlayer } from "@/hooks/usePlayer";
+import { useCompanion } from "@/hooks/useCompanion";
 import { QuestButton } from "@/components/ar/Primitives";
+import { KnowledgeChallenge } from "@/components/challenge/KnowledgeChallenge";
+import { CardRevealModal, type RewardSummary } from "@/components/cards/CardRevealModal";
 import {
   alreadyRewarded,
   isValidIsbn,
@@ -14,19 +17,29 @@ import {
   saveScannedBooks,
   type ScannedBook,
 } from "@/lib/books";
-import { cardsForLibrary } from "@/lib/knowledgeCards";
+import { cardsForLibrary, CARD_CATALOGUE, type KnowledgeCard } from "@/lib/knowledgeCards";
+import { domainForBook } from "@/lib/game/bookQuiz";
+import {
+  findCompletion,
+  recordCompletion,
+  type CompletedBook,
+} from "@/lib/game/bookCompletion";
 
 type BarcodeDetectorLike = {
   detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
 };
 
-type Phase = "scanning" | "loading" | "found" | "missing";
+type Phase = "scanning" | "loading" | "found" | "missing" | "completed";
 type Status = "idle" | "searching" | "found" | "not-found" | "error";
+
+const REWARDS: RewardSummary = { xp: 50, coins: 20, reputation: 10, friendship: 8 };
+
 
 /** ISBN scanner + RPG book popup. The AR camera behind stays untouched. */
 export function BookScanner({ onClose }: { onClose: () => void }) {
-  const { currentLibrary, awardCard, notify } = useLibrary();
+  const { currentLibrary, awardCard, awardLibraryReputation, notify } = useLibrary();
   const { gainXp, gainCoins } = usePlayer();
+  const { bond, celebrate } = useCompanion();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const busyRef = useRef(false);
@@ -38,6 +51,10 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
   const [detected, setDetected] = useState<string>("");
   const [status, setStatus] = useState<Status>("idle");
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [challengeOpen, setChallengeOpen] = useState(false);
+  const [previousResult, setPreviousResult] = useState<CompletedBook | null>(null);
+  const [reward, setReward] = useState<{ card: KnowledgeCard; isNew: boolean } | null>(null);
+
 
   const handleIsbn = async (raw: string) => {
     if (busyRef.current) return;
@@ -65,8 +82,10 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
       const books = recordScan(loadScannedBooks(), result);
       saveScannedBooks(books);
       setBook(books[0] ?? result);
+      setPreviousResult(findCompletion(result.isbn));
       setStatus("found");
       setPhase("found");
+
     } catch (err) {
       console.log("[ISBN] API error:", err);
       setStatus("error");
@@ -205,26 +224,63 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
     setDetected("");
     setStatus("idle");
     setErrorText(null);
+    setPreviousResult(null);
     setPhase("scanning");
   };
 
-  const startChallenge = () => {
+  /** Gate: a card is only ever granted after the Knowledge Challenge is passed. */
+  const openChallenge = () => {
     if (!book) return;
-    const books = loadScannedBooks();
-    if (alreadyRewarded(books, book.isbn)) {
-      notify("This tome has already been claimed");
-      onClose();
+    const done = findCompletion(book.isbn);
+    if (done) {
+      setPreviousResult(done);
+      setPhase("completed");
       return;
     }
-    saveScannedBooks(markRewarded(books, book.isbn));
-    gainXp(50);
-    gainCoins(20);
-    const pool = currentLibrary ? cardsForLibrary(currentLibrary.name) : [];
-    const target = pool.find((c) => c.rarity !== "Legendary") ?? pool[0];
-    if (target) awardCard(target.cardId, { isbn: book.isbn, title: book.title });
-    else notify("Knowledge Challenge Complete");
-    onClose();
+    setChallengeOpen(true);
   };
+
+  /** Runs only on a passing score: completion record + rewards + card pack. */
+  const handlePass = (score: number, total: number) => {
+    if (!book) return;
+    setChallengeOpen(false);
+
+    saveScannedBooks(markRewarded(loadScannedBooks(), book.isbn));
+
+    gainXp(REWARDS.xp);
+    gainCoins(REWARDS.coins);
+    awardLibraryReputation(REWARDS.reputation);
+    bond(REWARDS.friendship);
+    celebrate();
+
+    // The CURRENT library decides the pack — never the book's genre.
+    const pool = currentLibrary ? cardsForLibrary(currentLibrary.name) : [];
+    const packPool = pool.length > 0 ? pool : CARD_CATALOGUE;
+    const target = packPool[Math.floor(Math.random() * packPool.length)]!;
+    const granted = awardCard(target.cardId, { isbn: book.isbn, title: book.title });
+
+    const entry: CompletedBook = {
+      isbn: book.isbn,
+      title: book.title,
+      author: book.authors.join(", "),
+      dateCompleted: new Date().toISOString(),
+      score,
+      total,
+      library: currentLibrary?.name ?? "Unknown Library",
+      domain: domainForBook(book),
+      cardId: granted?.card.cardId ?? null,
+      cardName: granted?.card.cardName ?? null,
+    };
+    recordCompletion(entry);
+    setPreviousResult(entry);
+
+    if (granted) setReward(granted);
+    else {
+      notify("Knowledge Challenge Complete");
+      setPhase("completed");
+    }
+  };
+
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-50 grid place-items-center px-4">
@@ -356,7 +412,7 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               {book.description}
             </p>
 
-            {book.rewarded && (
+            {alreadyRewarded(loadScannedBooks(), book.isbn) && (
               <p className="mt-2 text-[11px] text-primary">
                 Already claimed — no further rewards from this tome.
               </p>
@@ -366,11 +422,62 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               <QuestButton variant="forest" onClick={onClose}>
                 Cancel
               </QuestButton>
-              <QuestButton onClick={startChallenge}>Start Knowledge Challenge</QuestButton>
+              <QuestButton onClick={openChallenge}>Start Knowledge Challenge</QuestButton>
             </div>
           </>
         )}
+
+        {phase === "completed" && previousResult && (
+          <div className="py-6 text-center">
+            <p className="gold-text font-display text-lg">BOOK ALREADY COMPLETED</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              You have already completed the Knowledge Challenge for this book.
+            </p>
+            <div className="mt-4 space-y-1 rounded-2xl border border-border/70 px-3 py-3 text-left text-[11px] text-muted-foreground">
+              <p className="text-sm text-foreground">{previousResult.title}</p>
+              <p>{previousResult.author}</p>
+              <p>
+                Score:{" "}
+                <span className="text-foreground">
+                  {previousResult.score} / {previousResult.total}
+                </span>
+              </p>
+              <p>Completed: {new Date(previousResult.dateCompleted).toLocaleDateString()}</p>
+              <p>Library: {previousResult.library}</p>
+              <p>Knowledge Domain: {previousResult.domain}</p>
+              {previousResult.cardName && <p>Card Obtained: {previousResult.cardName}</p>}
+            </div>
+            <div className="mt-5 flex justify-center gap-2">
+              <QuestButton variant="forest" onClick={onClose}>
+                Close
+              </QuestButton>
+              <QuestButton onClick={rescan}>Scan Another</QuestButton>
+            </div>
+          </div>
+        )}
       </div>
+
+      {challengeOpen && book && (
+        <KnowledgeChallenge
+          book={book}
+          onPass={handlePass}
+          onExit={() => setChallengeOpen(false)}
+        />
+      )}
+
+      {reward && (
+        <CardRevealModal
+          card={reward.card}
+          isNew={reward.isNew}
+          packName={currentLibrary?.name ?? "Wandering Archive"}
+          rewards={REWARDS}
+          onClose={() => {
+            setReward(null);
+            onClose();
+          }}
+        />
+      )}
     </div>
+
   );
 }
