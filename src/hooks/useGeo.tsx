@@ -94,8 +94,9 @@ export function GeoProvider({ children }: { children: ReactNode }) {
         smoothRef.current = blended;
         setSmoothed(blended);
         if (typeof p.coords.heading === "number" && !Number.isNaN(p.coords.heading)) {
-          setHeading(p.coords.heading);
+          setHeading((h) => smoothHeading(h, p.coords.heading as number));
         }
+
       },
       () => setStatus("denied"),
       {
