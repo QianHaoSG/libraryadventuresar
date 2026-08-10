@@ -127,7 +127,13 @@ export function DebugPanel() {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-md">
+    // `pointerEvents: auto` is required: the Adventure drawer is a modal dialog and
+    // sets `pointer-events: none` on <body> while open, which would otherwise make
+    // this portal (a sibling of the drawer) completely unclickable.
+    <div
+      className="fixed inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-md"
+      style={{ pointerEvents: "auto" }}
+    >
       <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-destructive uppercase">
