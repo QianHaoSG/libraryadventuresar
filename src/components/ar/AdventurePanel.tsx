@@ -43,7 +43,7 @@ export function AdventurePanel() {
         <button
           onClick={() => setOpen(true)}
           className={cn(
-            "glass-strong rune-ring animate-rise-in absolute top-[8.5rem] left-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95",
+            "glass-strong rune-ring animate-rise-in absolute bottom-32 left-3 z-30 flex items-center gap-2 rounded-full py-2 pr-3.5 pl-2 transition-all duration-400 active:scale-95",
             drawerOpen
               ? "pointer-events-none -translate-x-4 opacity-0"
               : "pointer-events-auto translate-x-0 opacity-100",
@@ -67,7 +67,7 @@ export function AdventurePanel() {
 
   return (
     <>
-      <div className="pointer-events-auto absolute inset-x-3 top-[8rem] bottom-32 z-30 flex flex-col">
+      <div className="pointer-events-auto absolute inset-x-3 top-[8rem] bottom-32 z-50 flex flex-col">
         <div className="glass-strong rune-ring animate-rise-in flex min-h-0 flex-1 flex-col rounded-3xl">
           <div className="flex items-start justify-between gap-3 p-4 pb-2">
             <div className="min-w-0">
