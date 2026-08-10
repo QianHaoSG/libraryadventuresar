@@ -22,7 +22,7 @@ type Props = {
 
 const FALLBACK: LatLng = { lat: 1.3521, lng: 103.8198 }; // Singapore
 
-function avatarIcon(heading: number | null) {
+function avatarIcon() {
   return L.divIcon({
     className: "",
     iconSize: [46, 46],
@@ -30,11 +30,12 @@ function avatarIcon(heading: number | null) {
     html: `
       <div class="player-marker">
         <span class="player-marker__pulse"></span>
-        <span class="player-marker__cone" style="transform: rotate(${heading ?? 0}deg)"></span>
+        <span class="player-marker__cone" style="transform: rotate(0deg)"></span>
         <span class="player-marker__dot"></span>
       </div>`,
   });
 }
+
 
 function poiIcon(active: boolean, hasQuest: boolean) {
   return L.divIcon({
