@@ -95,6 +95,12 @@ export default function ExplorationMap({
       if (pickRef.current) onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
     });
 
+    // Panning by hand releases follow-mode until the user re-centres.
+    map.on("dragstart", () => {
+      followRef.current = false;
+    });
+
+
     LIBRARY_DEFS.forEach((def) => {
       const marker = L.marker([def.coords.lat, def.coords.lng], {
         icon: poiIcon(false, false),
