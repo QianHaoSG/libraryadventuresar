@@ -208,3 +208,28 @@ export const CARD_ARTWORK: Record<string, CardArtworkEntry> = {
 export function cardArtwork(cardId: string): CardArtworkEntry | null {
   return CARD_ARTWORK[cardId] ?? null;
 }
+
+/**
+ * Development-only integrity check. Never surfaced to players.
+ * Reports cards without artwork, artwork pointing at unknown card ids,
+ * duplicate image reuse and Guardian cards missing artwork.
+ */
+export function validateCardArtwork() {
+  const { CARD_CATALOGUE } = require("@/lib/knowledgeCards") as typeof import("@/lib/knowledgeCards");
+  const ids = new Set(CARD_CATALOGUE.map((c) => c.cardId));
+  const seen = new Map<string, string[]>();
+  for (const [id, entry] of Object.entries(CARD_ARTWORK)) {
+    seen.set(entry.image, [...(seen.get(entry.image) ?? []), id]);
+  }
+  return {
+    missing: CARD_CATALOGUE.filter((c) => !CARD_ARTWORK[c.cardId]).map((c) => c.cardId),
+    guardiansMissing: CARD_CATALOGUE.filter(
+      (c) => c.cardType === "Guardian" && !CARD_ARTWORK[c.cardId],
+    ).map((c) => c.cardId),
+    unknownCardIds: Object.keys(CARD_ARTWORK).filter((id) => !ids.has(id)),
+    invalidImages: Object.entries(CARD_ARTWORK)
+      .filter(([, e]) => !e.image || !e.image.startsWith("/"))
+      .map(([id]) => id),
+    duplicateImages: [...seen.entries()].filter(([, v]) => v.length > 1),
+  };
+}
