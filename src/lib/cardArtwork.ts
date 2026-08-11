@@ -101,6 +101,8 @@ import a95 from "@/assets/cards/punggol/deep-shelf-marker.png.asset.json";
 import a96 from "@/assets/cards/punggol/starlit-score.png.asset.json";
 import a97 from "@/assets/cards/punggol/the-constellation-weaver.png.asset.json";
 
+import { CARD_CATALOGUE } from "@/lib/knowledgeCards";
+
 export type CardArtworkEntry = { image: string; alt: string };
 
 export const CARD_ARTWORK: Record<string, CardArtworkEntry> = {
@@ -215,7 +217,6 @@ export function cardArtwork(cardId: string): CardArtworkEntry | null {
  * duplicate image reuse and Guardian cards missing artwork.
  */
 export function validateCardArtwork() {
-  const { CARD_CATALOGUE } = require("@/lib/knowledgeCards") as typeof import("@/lib/knowledgeCards");
   const ids = new Set(CARD_CATALOGUE.map((c) => c.cardId));
   const seen = new Map<string, string[]>();
   for (const [id, entry] of Object.entries(CARD_ARTWORK)) {
