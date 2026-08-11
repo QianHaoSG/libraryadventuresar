@@ -107,6 +107,8 @@ import a101 from "@/assets/cards/queenstown/leal-grand-atlas.png.asset.json";
 import a102 from "@/assets/cards/punggol/deep-borrowed-leaf-1.png.asset.json";
 import a103 from "@/assets/cards/orchard/glass-grand-atlas-1.png.asset.json";
 import a104 from "@/assets/cards/punggol/deep-codex-2.png.asset.json";
+import a105 from "@/assets/cards/hidden/the-unwritten-page.png.asset.json";
+import a106 from "@/assets/cards/hidden/sigil-of-the-unwritten.png.asset.json";
 
 import { CARD_CATALOGUE } from "@/lib/knowledgeCards";
 
@@ -218,6 +220,8 @@ export const CARD_ARTWORK: Record<string, CardArtworkEntry> = {
   "kc-punggol-common-5": { image: a102.url, alt: "Deep Borrowed Leaf knowledge card artwork" },
   "kc-orchard-epic-1": { image: a103.url, alt: "Glass Grand Atlas knowledge card artwork" },
   "kc-punggol-rare-1": { image: a104.url, alt: "Deep Codex knowledge card artwork" },
+  "card-secret-unwritten": { image: a105.url, alt: "The Unwritten Page knowledge card artwork" },
+  "kc-guardian-unwritten": { image: a106.url, alt: "Sigil of the Unwritten knowledge card artwork" },
 };
 
 /** Resolves custom artwork for a card id, or null for the domain fallback. */
