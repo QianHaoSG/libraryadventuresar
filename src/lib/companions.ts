@@ -7,6 +7,7 @@ import lionArt from "@/assets/companions/lion.png.asset.json";
 import turtleArt from "@/assets/companions/turtle.png.asset.json";
 import bookwormArt from "@/assets/companions/bookworm.png.asset.json";
 import otterArt from "@/assets/companions/otter.png.asset.json";
+import umbraArt from "@/assets/companions/umbra.png.asset.json";
 
 export type CompanionKind =
   | "owl"
@@ -284,11 +285,35 @@ export const SECRET_COMPANION_DEF: CompanionDef = {
   personality: "Quiet, ancient, written in the margins",
   theme: "The Hidden Library",
   aura: "linear-gradient(150deg, var(--arcane), var(--bark-deep) 70%)",
-  greetings: ["I have been in the margins of every book you ever opened."],
-  idleLines: ["Nothing here was ever printed. It was only remembered."],
-  cardLines: ["Another page for the unwritten shelf."],
-  guardianLines: ["The Unwritten does not fight. It simply allows."],
-  celebrateLines: ["The room between the rooms is pleased."],
+  art: umbraArt.url,
+  greetings: [
+    "I have been in the margins of every book you ever opened.",
+    "You found the door that was never drawn. Come in quietly.",
+    "Say nothing. The shelves are still deciding about you.",
+    "Welcome back to the chapter no one is allowed to index.",
+  ],
+  idleLines: [
+    "Nothing here was ever printed. It was only remembered.",
+    "Every erased sentence has to live somewhere. It lives here.",
+    "I keep the notes readers were too shy to sign.",
+    "Listen — that is a book turning its own page.",
+    "Ink dries. Meaning doesn't.",
+  ],
+  cardLines: [
+    "Another page for the unwritten shelf.",
+    "That one was waiting for a reader with your handwriting.",
+    "Hold it lightly. It is still deciding what it says.",
+  ],
+  guardianLines: [
+    "The Unwritten does not fight. It simply allows.",
+    "It yields because you asked in the right silence.",
+    "No victory here — only permission.",
+  ],
+  celebrateLines: [
+    "The room between the rooms is pleased.",
+    "Somewhere, a blank page just filled itself in your name.",
+    "The margins are applauding. Quietly, of course.",
+  ],
   quests: [],
 };
 
