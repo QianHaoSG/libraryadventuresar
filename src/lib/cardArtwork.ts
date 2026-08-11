@@ -100,6 +100,13 @@ import a94 from "@/assets/cards/punggol/deep-reading-slip.png.asset.json";
 import a95 from "@/assets/cards/punggol/deep-shelf-marker.png.asset.json";
 import a96 from "@/assets/cards/punggol/starlit-score.png.asset.json";
 import a97 from "@/assets/cards/punggol/the-constellation-weaver.png.asset.json";
+import a98 from "@/assets/cards/bugis/gilded-bookmark.png.asset.json";
+import a99 from "@/assets/cards/tampines/mossy-grand-atlas.png.asset.json";
+import a100 from "@/assets/cards/orchard/glass-borrowed-leaf.png.asset.json";
+import a101 from "@/assets/cards/queenstown/leal-grand-atlas.png.asset.json";
+import a102 from "@/assets/cards/punggol/deep-borrowed-leaf-1.png.asset.json";
+import a103 from "@/assets/cards/orchard/glass-grand-atlas-1.png.asset.json";
+import a104 from "@/assets/cards/punggol/deep-codex-2.png.asset.json";
 
 import { CARD_CATALOGUE } from "@/lib/knowledgeCards";
 
@@ -204,6 +211,13 @@ export const CARD_ARTWORK: Record<string, CardArtworkEntry> = {
   "kc-punggol-common-3": { image: a95.url, alt: "Deep Shelf Marker knowledge card artwork" },
   "kc-starlit-score": { image: a96.url, alt: "Starlit Score knowledge card artwork" },
   "kc-guardian-punggol": { image: a97.url, alt: "The Constellation Weaver knowledge card artwork" },
+  "kc-gilded-bookmark": { image: a98.url, alt: "Gilded Bookmark knowledge card artwork" },
+  "kc-tampines-epic-1": { image: a99.url, alt: "Mossy Grand Atlas knowledge card artwork" },
+  "kc-orchard-common-5": { image: a100.url, alt: "Glass Borrowed Leaf knowledge card artwork" },
+  "kc-queenstown-epic-1": { image: a101.url, alt: "Leal Grand Atlas knowledge card artwork" },
+  "kc-punggol-common-5": { image: a102.url, alt: "Deep Borrowed Leaf knowledge card artwork" },
+  "kc-orchard-epic-1": { image: a103.url, alt: "Glass Grand Atlas knowledge card artwork" },
+  "kc-punggol-rare-1": { image: a104.url, alt: "Deep Codex knowledge card artwork" },
 };
 
 /** Resolves custom artwork for a card id, or null for the domain fallback. */
