@@ -50,6 +50,10 @@ type SecretContextValue = {
   progress: { solved: number; total: number; percent: number };
   nextWhisper: () => void;
   finishReveal: () => void;
+  /** True when the explorer stands in the library the current clue points to. */
+  atClueLibrary: boolean;
+  /** Marks the current clue solved — only after its guardian trial is won. */
+  solveCurrentClue: () => void;
   title: string | null;
   /** Real ownership state, read from the saved game stores. */
   rewardState: SecretRewardState;
