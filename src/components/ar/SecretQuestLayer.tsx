@@ -65,6 +65,10 @@ export function SecretQuestLayer() {
                 <p className="secret-text font-display mt-3 text-lg leading-relaxed">
                   {clue.riddle}
                 </p>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Reach that library and defeat its Guardian in the Battle tab — it will not step
+                  aside as easily this time.
+                </p>
                 <div className="mt-5 flex items-center gap-1.5">
                   {Array.from({ length: progress.total }, (_, i) => (
                     <span

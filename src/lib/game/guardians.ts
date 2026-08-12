@@ -76,6 +76,21 @@ export const BATTLE_QUESTIONS = GUARDIAN_BATTLE_QUESTIONS;
 export const PLAYER_HP = 100;
 export const MISS_DAMAGE = 25;
 
+/**
+ * Secret Questline trial: the SAME library guardian, temporarily stronger.
+ * Never persisted, never registered — the returned object exists only for the
+ * duration of one battle.
+ */
+export const SECRET_TRIAL = { hpMultiplier: 1.25, missDamage: 35 } as const;
+
+export function secretTrialGuardian(guardian: Guardian): Guardian {
+  return {
+    ...guardian,
+    maxHp: Math.round(guardian.maxHp * SECRET_TRIAL.hpMultiplier),
+    intro: `${guardian.name} rises with a seam of light behind it. This is not the fight you remember.`,
+  };
+}
+
 export type GuardianBattleQuestion = ReturnType<typeof toQuizQuestion>;
 
 /** Feedback for the question just answered, shown before moving on. */
@@ -95,6 +110,10 @@ export type BattleState = {
   index: number;
   guardianHp: number;
   playerHp: number;
+  /** Damage taken per wrong answer — raised during a Secret Quest trial. */
+  missDamage: number;
+  /** True only for Secret Questline trial encounters (no rewards). */
+  secretTrial: boolean;
   deck: KnowledgeCard[];
   usedCardIds: string[];
   correct: number;
@@ -103,18 +122,26 @@ export type BattleState = {
   status: "active" | "won" | "lost";
 };
 
-export function startBattle(guardian: Guardian, deck: KnowledgeCard[]): BattleState {
+export function startBattle(
+  guardian: Guardian,
+  deck: KnowledgeCard[],
+  opts?: { secretTrial?: boolean },
+): BattleState {
+  const secretTrial = opts?.secretTrial ?? false;
+  const active = secretTrial ? secretTrialGuardian(guardian) : guardian;
   return {
-    guardian,
+    guardian: active,
     // Randomised, unique subset of the Guardian's own domain question pool.
-    questions: buildGuardianQuiz(guardian.id, guardian.weakness, BATTLE_QUESTIONS),
+    questions: buildGuardianQuiz(active.id, active.weakness, BATTLE_QUESTIONS),
     index: 0,
-    guardianHp: guardian.maxHp,
+    guardianHp: active.maxHp,
     playerHp: PLAYER_HP,
+    missDamage: secretTrial ? SECRET_TRIAL.missDamage : MISS_DAMAGE,
+    secretTrial,
     deck,
     usedCardIds: [],
     correct: 0,
-    log: [{ id: "intro", text: guardian.intro, kind: "info" }],
+    log: [{ id: "intro", text: active.intro, kind: "info" }],
     feedback: null,
     status: "active",
   };
@@ -151,10 +178,11 @@ export function answerQuestion(
       kind: "hit",
     });
   } else {
-    playerHp = Math.max(0, playerHp - MISS_DAMAGE);
+    const miss = state.missDamage ?? MISS_DAMAGE;
+    playerHp = Math.max(0, playerHp - miss);
     log.push({
       id: `${question.id}-miss`,
-      text: `Wrong. ${question.explanation} You lose ${MISS_DAMAGE} resolve.`,
+      text: `Wrong. ${question.explanation} You lose ${miss} resolve.`,
       kind: "miss",
     });
   }

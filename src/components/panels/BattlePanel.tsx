@@ -11,6 +11,7 @@ import {
   cardDamage,
   guardianForLibrary,
   startBattle,
+  secretTrialGuardian,
   SECRET_GUARDIAN,
   SECRET_GUARDIAN_ID,
   type BattleState,
@@ -20,6 +21,9 @@ import { grantSecretRewards } from "@/lib/game/secretRewards";
 import { SECRET_GUARDIAN_CARD_ID, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { packGuardianCard } from "@/lib/cardPacks";
 import { cn } from "@/lib/utils";
+
+/** Local id for the temporary Secret Questline encounter (not a guardian). */
+const TRIAL_TARGET = "secret-trial";
 
 export function BattlePanel() {
   const { profile, gainXp, gainCoins } = usePlayer();
@@ -31,19 +35,22 @@ export function BattlePanel() {
   // Feedback for the question just answered is shown before the next one.
   const [showFeedback, setShowFeedback] = useState(false);
 
-  const { store: secretStore } = useSecretQuest();
+  const { store: secretStore, atClueLibrary, solveCurrentClue } = useSecretQuest();
   const secretUnlocked = secretStore.stage === "complete";
   const [targetId, setTargetId] = useState<string | null>(null);
 
   const library = profile?.currentLibrary ?? "";
   const libraryGuardian = useMemo(() => guardianForLibrary(library), [library]);
   const isSecret = targetId === SECRET_GUARDIAN_ID && secretUnlocked;
+  const isTrial = targetId === TRIAL_TARGET && atClueLibrary;
   const guardian = isSecret ? SECRET_GUARDIAN : libraryGuardian;
+  /** During a trial the live battle carries the temporarily enhanced stats. */
+  const shown = battle?.guardian ?? guardian;
   const record = battles.byGuardian[guardian.id];
 
   const begin = () => {
     if (!deckStats.isComplete) return;
-    setBattle(startBattle(guardian, deckStats.cards));
+    setBattle(startBattle(guardian, deckStats.cards, { secretTrial: isTrial }));
     setPickedCard(deckStats.cards[0] ?? null);
     setRewarded(false);
     setShowFeedback(false);
@@ -52,6 +59,16 @@ export function BattlePanel() {
   const finish = (state: BattleState) => {
     if (rewarded) return;
     setRewarded(true);
+    if (state.secretTrial) {
+      // Secret Questline trial: gating only — no XP, coins, reputation or drops.
+      if (state.status === "won") {
+        solveCurrentClue();
+        notify("The seam of light opens");
+      } else {
+        notify("The Guardian Endures");
+      }
+      return;
+    }
     const reward = battleRewards(state);
     gainXp(reward.xp);
     gainCoins(reward.coins);
@@ -86,7 +103,33 @@ export function BattlePanel() {
 
   return (
     <div className="space-y-4">
-      <SectionTitle title="Guardian Battle" hint={isSecret ? SECRET_GUARDIAN.library : library} />
+      <SectionTitle
+        title={isTrial ? "Secret Quest Encounter" : "Guardian Battle"}
+        hint={isSecret ? SECRET_GUARDIAN.library : library}
+      />
+
+      {atClueLibrary && !battle && (
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => setTargetId(null)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+              !isTrial ? "gold-fill" : "glass-panel text-muted-foreground",
+            )}
+          >
+            Normal battle
+          </button>
+          <button
+            onClick={() => setTargetId(TRIAL_TARGET)}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+              isTrial ? "gold-fill" : "glass-panel text-muted-foreground",
+            )}
+          >
+            Secret Quest encounter
+          </button>
+        </div>
+      )}
 
       {secretUnlocked && !battle && (
         <div className="flex flex-wrap gap-1.5">
@@ -112,11 +155,16 @@ export function BattlePanel() {
       )}
 
       <RuneCard glow>
+        {(isTrial || battle?.secretTrial) && (
+          <p className="secret-text mb-2 text-[10px] font-semibold tracking-[0.28em] uppercase">
+            Secret Quest Encounter · Enhanced Guardian
+          </p>
+        )}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-display gold-text text-lg">{guardian.name}</p>
+            <p className="font-display gold-text text-lg">{shown.name}</p>
             <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-              {guardian.theme} · Weak to {guardian.weakness}
+              {shown.theme} · Weak to {shown.weakness}
             </p>
           </div>
           <Shield className="h-6 w-6 shrink-0 text-primary" />
@@ -133,10 +181,10 @@ export function BattlePanel() {
               <p className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground uppercase">
                 <span>Guardian</span>
                 <span className="tabular-nums">
-                  {battle.guardianHp}/{guardian.maxHp}
+                  {battle.guardianHp}/{battle.guardian.maxHp}
                 </span>
               </p>
-              <Meter value={battle.guardianHp} max={guardian.maxHp} />
+              <Meter value={battle.guardianHp} max={battle.guardian.maxHp} />
             </div>
             <div>
               <p className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground uppercase">
@@ -149,7 +197,9 @@ export function BattlePanel() {
             </div>
           </div>
         ) : (
-          <p className="mt-3 text-sm text-muted-foreground">{guardian.intro}</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {isTrial ? secretTrialGuardian(guardian).intro : guardian.intro}
+          </p>
         )}
 
         {!battle && (
@@ -175,7 +225,7 @@ export function BattlePanel() {
           <SectionTitle title="Choose your card" hint={`Round ${battle.index + 1}/${battle.questions.length}`} />
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {battle.deck.map((card) => {
-              const { damage, matched } = cardDamage(card, guardian);
+              const { damage, matched } = cardDamage(card, battle.guardian);
               return (
                 <KnowledgeCardView
                   key={card.cardId}
@@ -243,10 +293,16 @@ export function BattlePanel() {
           <p className="mt-1 text-sm text-muted-foreground">
             {battle.correct}/{battle.questions.length} answered correctly.
           </p>
+          {battle.secretTrial ? (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              A trial of the questline — no spoils are taken from this hall.
+            </p>
+          ) : (
           <p className="mt-1 text-[11px] text-primary">
             +{battleRewards(battle).xp} XP · +{battleRewards(battle).coins} coins · +
             {battleRewards(battle).reputation} reputation
           </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <QuestButton onClick={begin}>Fight again</QuestButton>
             <QuestButton variant="forest" onClick={() => setBattle(null)}>
