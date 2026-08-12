@@ -32,18 +32,22 @@ export function BattlePanel() {
   const [showFeedback, setShowFeedback] = useState(false);
 
   const { store: secretStore } = useSecretQuest();
+  const { atClueLibrary, solveCurrentClue, clue } = useSecretQuest();
   const secretUnlocked = secretStore.stage === "complete";
   const [targetId, setTargetId] = useState<string | null>(null);
 
   const library = profile?.currentLibrary ?? "";
   const libraryGuardian = useMemo(() => guardianForLibrary(library), [library]);
   const isSecret = targetId === SECRET_GUARDIAN_ID && secretUnlocked;
+  const isTrial = targetId === TRIAL_TARGET && atClueLibrary;
   const guardian = isSecret ? SECRET_GUARDIAN : libraryGuardian;
+  /** During a trial the live battle carries the temporarily enhanced stats. */
+  const shown = battle?.guardian ?? guardian;
   const record = battles.byGuardian[guardian.id];
 
   const begin = () => {
     if (!deckStats.isComplete) return;
-    setBattle(startBattle(guardian, deckStats.cards));
+    setBattle(startBattle(guardian, deckStats.cards, { secretTrial: isTrial }));
     setPickedCard(deckStats.cards[0] ?? null);
     setRewarded(false);
     setShowFeedback(false);
@@ -52,6 +56,16 @@ export function BattlePanel() {
   const finish = (state: BattleState) => {
     if (rewarded) return;
     setRewarded(true);
+    if (state.secretTrial) {
+      // Secret Questline trial: gating only — no XP, coins, reputation or drops.
+      if (state.status === "won") {
+        solveCurrentClue();
+        notify("The seam of light opens");
+      } else {
+        notify("The Guardian Endures");
+      }
+      return;
+    }
     const reward = battleRewards(state);
     gainXp(reward.xp);
     gainCoins(reward.coins);
