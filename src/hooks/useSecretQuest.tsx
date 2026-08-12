@@ -121,11 +121,16 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
     persist(awaken(store));
   }, [hydrated, store, ctx, persist]);
 
-  /* Standing inside the right library, in the right order, solves a clue. */
-  useEffect(() => {
-    if (store.stage !== "trail" || !currentLibrary) return;
-    persist(visitLibrary(store, currentLibrary.name));
-  }, [store, currentLibrary, persist]);
+  /* Arriving is no longer enough: the library's guardian must be beaten in its
+     Secret Questline form. BattlePanel calls solveCurrentClue() on victory. */
+  const clue = useMemo(() => currentClue(store), [store]);
+  const atClueLibrary =
+    store.stage === "trail" && !!clue && !!currentLibrary && clue.library === currentLibrary.name;
+
+  const solveCurrentClue = useCallback(() => {
+    if (store.stage !== "trail" || !clue) return;
+    persist(visitLibrary(store, clue.library));
+  }, [store, clue, persist]);
 
   const reloadStore = useCallback(() => {
     setStore(loadSecretStore());
@@ -201,11 +206,13 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
       visible: hydrated && store.stage !== "hidden",
       store,
       requirements,
-      clue: currentClue(store),
+      clue,
       whisper: currentWhisper(store),
       progress: trailProgress(store),
       nextWhisper,
       finishReveal,
+      atClueLibrary,
+      solveCurrentClue,
       title: store.stage === "complete" ? SECRET_TITLE : null,
       rewardState,
       claimRewards,
@@ -215,6 +222,9 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
       hydrated,
       store,
       requirements,
+      clue,
+      atClueLibrary,
+      solveCurrentClue,
       nextWhisper,
       finishReveal,
       rewardState,
