@@ -67,7 +67,7 @@ export function KnowledgeCardView({
         </span>
       )}
       {selected && (
-        <span className="gold-fill absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase">
+        <span className="gold-fill absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase">
           <Check className="h-3 w-3" /> Selected
         </span>
       )}
