@@ -1,10 +1,15 @@
 import { useMemo, useState } from "react";
-import { Coins, Flame, Shield, Sparkles, Swords, UserRound } from "lucide-react";
+import { Coins, Flame, Shield, Sparkles, Swords, Trophy, UserRound } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useGame } from "@/hooks/useGame";
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
-import { AvatarFrame, BannerSurface, PlayerTitleTag } from "@/components/cosmetics/CosmeticVisuals";
+import {
+  AchievementFrame,
+  AvatarFrame,
+  BannerSurface,
+  PlayerTitleTag,
+} from "@/components/cosmetics/CosmeticVisuals";
 import { xpProgress, nextRank } from "@/lib/profile";
 import { GUARDIANS } from "@/lib/game/guardians";
 import { isOwned } from "@/lib/game/collection";
@@ -99,8 +104,21 @@ export function ExplorerProfile({
 
 export function ProfilePanel() {
   const { profile } = usePlayer();
-  const { stats, explorer, setExplorer, collection, shop, equip, equipped } = useGame();
-  const [editing, setEditing] = useState<"card" | "guardian" | null>(null);
+  const { stats, explorer, setExplorer, collection, shop, equip, equipped, achievements } =
+    useGame();
+  const [editing, setEditing] = useState<"card" | "guardian" | "achievement" | null>(null);
+
+  const unlockedAchievements = useMemo(
+    () => achievements.filter((a) => a.unlocked),
+    [achievements],
+  );
+  const showcased = useMemo(
+    () =>
+      unlockedAchievements.find((a) => a.id === explorer.showcasedAchievementId) ??
+      unlockedAchievements[0] ??
+      null,
+    [unlockedAchievements, explorer.showcasedAchievementId],
+  );
 
   const ownedCards = useMemo(() => collection.filter(isOwned), [collection]);
   const favouriteCard = useMemo(
@@ -118,6 +136,65 @@ export function ProfilePanel() {
     <div className="space-y-4">
       <SectionTitle title="Explorer Profile" hint={`${stats.cardsCollected} cards`} />
       <ExplorerProfile />
+
+      <SectionTitle title="Achievement Showcase" hint={`${unlockedAchievements.length} unlocked`} />
+      <RuneCard>
+        {showcased ? (
+          <>
+            <AchievementFrame>
+              <div className="flex items-center gap-3 p-3">
+                <span
+                  className="grid h-12 w-12 shrink-0 place-items-center rounded-xl"
+                  style={{ background: "var(--gradient-gold)" }}
+                >
+                  <Trophy className="h-6 w-6 text-primary-foreground" />
+                </span>
+                <div className="min-w-0">
+                  <p className="gold-text font-display truncate text-base">{showcased.title}</p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    {showcased.description}
+                  </p>
+                </div>
+              </div>
+            </AchievementFrame>
+            <p className="mt-2 text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
+              Frame · {equipped("achievement-frame").name}
+            </p>
+            <div className="mt-2.5">
+              <QuestButton
+                variant="forest"
+                onClick={() => setEditing(editing === "achievement" ? null : "achievement")}
+              >
+                {editing === "achievement" ? "Close" : "Choose achievement"}
+              </QuestButton>
+            </div>
+            {editing === "achievement" && (
+              <div className="scroll-hidden mt-3 max-h-64 space-y-2 overflow-y-auto">
+                {unlockedAchievements.map((a) => (
+                  <button
+                    key={a.id}
+                    onClick={() => {
+                      setExplorer({ showcasedAchievementId: a.id });
+                      setEditing(null);
+                    }}
+                    className={cn(
+                      "glass-panel w-full rounded-xl px-3 py-2 text-left transition-all active:scale-[0.98]",
+                      a.id === showcased.id && "rune-ring",
+                    )}
+                  >
+                    <p className="truncate text-sm font-semibold">{a.title}</p>
+                    <p className="truncate text-[10px] text-muted-foreground">{a.reward.label}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">
+            Unlock an achievement to showcase it inside your equipped frame.
+          </p>
+        )}
+      </RuneCard>
 
       <SectionTitle title="Identity" hint="Saved on this device" />
       <RuneCard glow>
@@ -226,10 +303,24 @@ export function ProfilePanel() {
 
       <SectionTitle title="Appearance" hint="Owned cosmetics" />
       <div className="space-y-2.5">
-        {(["banner", "frame", "title", "sleeve", "companion-skin", "background"] as CosmeticKind[]).map((kind) => (
+        {(
+          [
+            "banner",
+            "frame",
+            "title",
+            "sleeve",
+            "companion-skin",
+            "background",
+            "achievement-frame",
+          ] as CosmeticKind[]
+        ).map((kind) => (
           <RuneCard key={kind}>
             <p className="text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
-              {kind === "frame" ? "Avatar frame" : kind}
+              {kind === "frame"
+                ? "Avatar frame"
+                : kind === "achievement-frame"
+                  ? "Achievement frame"
+                  : kind}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {cosmeticsOfKind(kind, shop.owned)
