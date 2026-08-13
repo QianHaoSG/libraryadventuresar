@@ -1,5 +1,6 @@
 import { HelpCircle, X } from "lucide-react";
 import { useState } from "react";
+import { GameModal } from "@/components/ui/GameModal";
 import { cn } from "@/lib/utils";
 
 const GUIDES = {
@@ -30,8 +31,8 @@ export function CameraHelpModal({ onClose }: { onClose: () => void }) {
   const [browser, setBrowser] = useState<Browser>("Chrome");
 
   return (
-    <div className="absolute inset-0 z-50 grid place-items-center bg-background/70 px-5 backdrop-blur-md">
-      <div className="glass-strong animate-rise-in w-full max-w-sm rounded-3xl p-5">
+    <GameModal label="Camera permission help" onClose={onClose} panelClassName="max-w-sm">
+      <div className="glass-strong w-full rounded-3xl p-5">
         <div className="flex items-start justify-between gap-3">
           <p className="font-display gold-text flex items-center gap-2 text-lg">
             <HelpCircle className="h-4 w-4 text-primary" /> Unblock the camera
@@ -67,6 +68,6 @@ export function CameraHelpModal({ onClose }: { onClose: () => void }) {
           ))}
         </ol>
       </div>
-    </div>
+    </GameModal>
   );
 }

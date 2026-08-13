@@ -287,10 +287,8 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
 
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-50 grid place-items-center px-4">
-      <div className="absolute inset-0 bg-background/75 backdrop-blur-[3px]" onClick={onClose} />
-
-      <div className="animate-rise-in glass-strong rune-ring relative max-h-[86%] w-full max-w-sm overflow-y-auto rounded-3xl p-5">
+    <GameModal label="Book scanner" onClose={onClose} panelClassName="max-w-sm">
+      <div className="glass-strong rune-ring relative max-h-[86dvh] w-full overflow-y-auto overscroll-contain rounded-3xl p-5">
         <button
           onClick={onClose}
           aria-label="Close scanner"
@@ -481,7 +479,7 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
-    </div>
+    </GameModal>
 
   );
 }

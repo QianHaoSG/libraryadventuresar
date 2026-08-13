@@ -76,10 +76,8 @@ export function KnowledgeChallenge({
   };
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-[60] grid place-items-center px-4">
-      <div className="absolute inset-0 bg-background/85 backdrop-blur-[3px]" />
-
-      <div className="animate-rise-in glass-strong rune-ring relative max-h-[90%] w-full max-w-sm overflow-y-auto rounded-3xl p-5">
+    <GameModal label="Knowledge challenge" dismissible={false} panelClassName="max-w-sm">
+      <div className="glass-strong rune-ring relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-3xl p-5">
         {/* --------------------------- book header --------------------------- */}
         <div className="flex gap-3">
           <div
@@ -235,6 +233,6 @@ export function KnowledgeChallenge({
           </div>
         )}
       </div>
-    </div>
+    </GameModal>
   );
 }

@@ -4,6 +4,7 @@ import { QuestButton } from "@/components/ar/Primitives";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
 import { CardArtworkImage, hasCardImage } from "@/components/cards/CardArtworkImage";
 import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
+import { GameModal } from "@/components/ui/GameModal";
 
 export type RewardSummary = {
   xp: number;
@@ -40,10 +41,8 @@ export function CardRevealModal({
   }, [phase]);
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-[70] grid place-items-center px-4">
-      <div className="absolute inset-0 bg-background/90 backdrop-blur-[4px]" />
-
-      <div className="animate-rise-in glass-strong rune-ring relative max-h-[90%] w-full max-w-sm overflow-y-auto rounded-3xl p-5 text-center">
+    <GameModal label="Card reward" dismissible={false} panelClassName="max-w-sm">
+      <div className="glass-strong rune-ring relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-3xl p-5 text-center">
         {phase === "gains" && (
           <div className="py-8">
             <Sparkles className="mx-auto h-10 w-10 animate-pulse text-primary" />
@@ -150,6 +149,6 @@ export function CardRevealModal({
           </div>
         )}
       </div>
-    </div>
+    </GameModal>
   );
 }
