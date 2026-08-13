@@ -6,7 +6,8 @@ import { useLibrary } from "@/hooks/useLibrary";
 import { xpProgress, nextRank } from "@/lib/profile";
 import { useChrome } from "@/hooks/useChrome";
 import { MiniMap } from "@/components/ar/MiniMap";
-import { AvatarFrame, PlayerTitleTag } from "@/components/cosmetics/CosmeticVisuals";
+import { AvatarFrame, PlayerTitleTag, useCosmetics } from "@/components/cosmetics/CosmeticVisuals";
+import { bannerStyle } from "@/lib/game/cosmetics";
 import { readSlot, writeSlot } from "@/lib/game/storage";
 import { signalLevel } from "@/lib/geo";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,8 @@ export function HUD() {
   const { currentLibrary, quests, daily } = useLibrary();
   const { hidden, drawerOpen, adventureOpen, setAdventureOpen } = useChrome();
   const [collapsed, setCollapsed] = useState(false);
+  const { background } = useCosmetics();
+  const surface = bannerStyle(background);
 
   // Restore the collapsed preference after hydration so SSR stays stable.
   useEffect(() => {
@@ -57,9 +60,24 @@ export function HUD() {
           )}
           aria-hidden={away}
         >
-          {/* One unified status header: rank + coins, XP, radar, and status chips */}
-          <div className="glass-strong animate-rise-in rounded-2xl p-2.5 backdrop-blur-md sm:p-3">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 sm:gap-4">
+          {/* One unified status header: rank + coins, XP, radar, and status chips.
+              The equipped profile background paints this surface too, so the top
+              menu always matches the explorer's profile. */}
+          <div
+            className="glass-strong animate-rise-in relative overflow-hidden rounded-2xl p-2.5 backdrop-blur-md sm:p-3"
+            style={{ boxShadow: `var(--shadow-rune), inset 0 0 0 1px ${surface.accent}` }}
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-45"
+              style={{ background: surface.background }}
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0"
+              style={{ background: surface.veil }}
+            />
+            <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 sm:gap-4">
               <div className="flex min-w-0 flex-col gap-2 sm:gap-2.5">
                 {/* Rank row */}
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -111,7 +129,7 @@ export function HUD() {
             </div>
 
             {/* Consolidated status strip */}
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2">
+            <div className="relative mt-2 flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2">
               <Chip
                 icon={status === "denied" ? AlertTriangle : Satellite}
                 tone={status === "denied" || level === "none" ? "bad" : level === "strong" ? "good" : "warn"}
