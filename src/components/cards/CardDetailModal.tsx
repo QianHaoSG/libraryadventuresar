@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-import { createPortal } from "react-dom";
 import { BookOpen, Layers, Lock, Sparkles, X } from "lucide-react";
 import { Meter } from "@/components/ar/Primitives";
 import { CardSleeveLayer } from "@/components/cosmetics/CosmeticVisuals";
@@ -10,6 +8,7 @@ import { useGameSafe } from "@/hooks/useGame";
 import { DECK_SIZE } from "@/lib/game/deck";
 import type { Cosmetic } from "@/lib/game/shop";
 import { CardArtworkImage, hasCardImage } from "@/components/cards/CardArtworkImage";
+import { GameModal } from "@/components/ui/GameModal";
 import { cn } from "@/lib/utils";
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
@@ -50,26 +49,10 @@ export function CardDetailModal({
   const inDeck = game?.deck.cardIds.includes(card.cardId) ?? false;
   const deckFull = (game?.deck.cardIds.length ?? 0) >= DECK_SIZE;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const dramatic = card.rarity === "Epic" || card.rarity === "Legendary";
 
-  const overlay = (
-    <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-background/75 backdrop-blur-sm sm:items-center"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${card.cardName} details`}
-      onClick={onClose}
-    >
-      <div
-        className="animate-rise-in w-full max-w-md"
-        onClick={(e) => e.stopPropagation()}
-      >
+  return (
+    <GameModal label={`${card.cardName} details`} onClose={onClose} align="bottom">
         <div
           className="glass-strong relative max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-3xl p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:rounded-3xl"
           style={{
@@ -256,9 +239,7 @@ export function CardDetailModal({
               Close
             </button>
           </div>
-        </div>
       </div>
-    </div>
+    </GameModal>
   );
-  return typeof document === "undefined" ? overlay : createPortal(overlay, document.body);
 }

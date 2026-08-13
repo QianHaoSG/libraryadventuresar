@@ -4,6 +4,7 @@ import { useLibrary } from "@/hooks/useLibrary";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useCompanion } from "@/hooks/useCompanion";
 import { QuestButton } from "@/components/ar/Primitives";
+import { GameModal } from "@/components/ui/GameModal";
 import { KnowledgeChallenge } from "@/components/challenge/KnowledgeChallenge";
 import { CardRevealModal, type RewardSummary } from "@/components/cards/CardRevealModal";
 import {

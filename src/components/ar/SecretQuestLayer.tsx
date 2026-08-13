@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BookOpen, Eye, Sparkles } from "lucide-react";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
 import { QuestButton } from "@/components/ar/Primitives";
+import { GameModal } from "@/components/ui/GameModal";
 import {
   SECRET_CARD,
   SECRET_COMPANION,

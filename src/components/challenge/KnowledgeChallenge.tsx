@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { QuestButton } from "@/components/ar/Primitives";
+import { GameModal } from "@/components/ui/GameModal";
 import type { ScannedBook } from "@/lib/books";
 import {
   localQuestionSource,
