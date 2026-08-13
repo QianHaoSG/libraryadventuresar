@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Building2, Crosshair, Flag, Layers3, MapPin, Navigation2 } from "lucide-react";
+import { useMemo } from "react";
+import { Building2, Crosshair, Flag, MapPin, Navigation2 } from "lucide-react";
 import { useGeo } from "@/hooks/useGeo";
 import { useLibrary } from "@/hooks/useLibrary";
 import { sortedByDistance } from "@/lib/libraries";
@@ -7,14 +7,11 @@ import { bearingBetween, formatDistance } from "@/lib/geo";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
 import { cn } from "@/lib/utils";
 
-const FLOORS = ["Floor 1", "Floor 2", "Floor 3"] as const;
-
-/** Location details, nearby POIs, quest checkpoints and floor selector. */
+/** Location details, nearby POIs and quest checkpoints. */
 export function LocationPanel() {
   const { position, accuracy, manual, retry, batterySaver, setBatterySaver } = useGeo();
   const { currentLibrary, enterLibrary, quests, daily } = useLibrary();
   const { announce } = useAnnouncer();
-  const [floor, setFloor] = useState<string>(FLOORS[0]);
 
   const nearby = useMemo(() => (position ? sortedByDistance(position).slice(0, 6) : []), [position]);
   const checkpoints = quests.filter((q) => !daily.done.includes(q.id)).slice(0, 4);
@@ -55,30 +52,6 @@ export function LocationPanel() {
           >
             <Navigation2 className="h-3.5 w-3.5" /> Battery saver {batterySaver ? "on" : "off"}
           </button>
-        </div>
-      </section>
-
-      {/* Floor selector */}
-      <section>
-        <h3 className="mb-2 flex items-center gap-2 text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-          <Layers3 className="h-3.5 w-3.5 text-primary" /> Floor plan
-        </h3>
-        <div className="flex gap-2">
-          {FLOORS.map((f) => (
-            <button
-              key={f}
-              onClick={() => {
-                setFloor(f);
-                announce(`${f} selected`);
-              }}
-              className={cn(
-                "flex-1 rounded-xl px-2 py-2 text-[11px] font-semibold active:scale-95",
-                floor === f ? "gold-fill shadow-[var(--glow-gold)]" : "glass-panel text-muted-foreground",
-              )}
-            >
-              {f}
-            </button>
-          ))}
         </div>
       </section>
 

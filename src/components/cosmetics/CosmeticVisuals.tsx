@@ -176,11 +176,68 @@ export function CardSleeveLayer({
         className="pointer-events-none absolute inset-0"
         style={{ background: style.background, opacity: style.opacity, borderRadius: radius }}
       />
+      {style.shimmer && (
+        <span
+          aria-hidden
+          className="shimmer pointer-events-none absolute inset-0 opacity-70"
+          style={{ borderRadius: radius }}
+        />
+      )}
       <span
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{ boxShadow: `inset 0 0 0 1px ${style.ring}`, borderRadius: radius }}
+        style={{
+          boxShadow: style.shimmer
+            ? `inset 0 0 0 1px ${style.ring}, inset 0 0 22px -6px ${style.ring}`
+            : `inset 0 0 0 1px ${style.ring}`,
+          borderRadius: radius,
+        }}
       />
     </>
+  );
+}
+
+/* --------------------------- achievement frames --------------------------- */
+
+/**
+ * Displays an unlocked achievement inside the equipped achievement frame.
+ * Purely cosmetic — it never changes achievement state.
+ */
+export function AchievementFrame({
+  cosmetic,
+  className,
+  children,
+}: {
+  cosmetic?: Cosmetic | undefined;
+  className?: string;
+  children: ReactNode;
+}) {
+  const equipped = useCosmetics();
+  const active = cosmetic ?? equipped.achievementFrame;
+  const style = frameStyle(active);
+
+  return (
+    <div className={cn("relative", className)}>
+      {style.halo && (
+        <span
+          aria-hidden
+          className="cosmetic-halo absolute -inset-[3px] rounded-[calc(1rem+3px)]"
+          style={{ background: style.halo }}
+        />
+      )}
+      <div
+        className={cn("relative rounded-2xl", style.pulse && "animate-pulse-glow")}
+        style={{ background: style.background, boxShadow: style.glow, padding: style.pad }}
+      >
+        <div className="overflow-hidden rounded-[calc(1rem-2px)] bg-card">{children}</div>
+      </div>
+      {style.sparkle && (
+        <Sparkles
+          aria-hidden
+          className="absolute -top-1.5 -right-1.5 h-4 w-4 text-primary"
+          style={{ filter: "drop-shadow(0 0 5px var(--gold))" }}
+        />
+      )}
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BookOpen, Eye, Sparkles } from "lucide-react";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
 import { QuestButton } from "@/components/ar/Primitives";
+import { GameModal } from "@/components/ui/GameModal";
 import {
   SECRET_CARD,
   SECRET_COMPANION,
@@ -52,13 +53,12 @@ export function SecretQuestLayer() {
           </button>
 
           {clueOpen && (
-            <div className="pointer-events-auto absolute inset-0 z-50 grid place-items-center px-6">
-              <button
-                className="absolute inset-0 bg-background/75 backdrop-blur-[3px]"
-                onClick={() => setClueOpen(false)}
-                aria-label="Dismiss"
-              />
-              <div className="animate-rise-in secret-ring glass-strong relative w-full max-w-sm rounded-3xl p-6">
+            <GameModal
+              label="Secret questline clue"
+              onClose={() => setClueOpen(false)}
+              panelClassName="max-w-sm"
+            >
+              <div className="secret-ring glass-strong relative w-full rounded-3xl p-6">
                 <p className="text-[10px] tracking-[0.28em] text-muted-foreground uppercase">
                   Clue {progress.solved + 1} of {progress.total}
                 </p>
@@ -84,7 +84,7 @@ export function SecretQuestLayer() {
                   <QuestButton onClick={() => setClueOpen(false)}>Follow it</QuestButton>
                 </div>
               </div>
-            </div>
+            </GameModal>
           )}
         </>
       )}

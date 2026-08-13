@@ -6,6 +6,7 @@ import type { CompanionKind } from "@/lib/companions";
 import { Meter, QuestButton } from "@/components/ar/Primitives";
 import { useCosmetics } from "@/components/cosmetics/CosmeticVisuals";
 import { skinStyle } from "@/lib/game/cosmetics";
+import { GameModal } from "@/components/ui/GameModal";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<CompanionKind, LucideIcon> = {
@@ -67,10 +68,30 @@ export function Companion({ size = 96 }: { size?: number }) {
             mood === "idle" ? "animate-companion-idle" : "animate-float-soft",
           )}
         >
+          {/* Skin aura — a soft coloured light the companion stands in. */}
+          <span
+            aria-hidden
+            className="animate-aura absolute rounded-full blur-2xl"
+            style={{
+              width: size * 1.35,
+              height: size * 1.35,
+              background: skin.tint ?? def.aura,
+              opacity: 0.5,
+            }}
+          />
           {/* ground shadow keeps the sprite grounded in the scene */}
           <span
             className="absolute -bottom-3 h-3 rounded-[100%] blur-[3px]"
             style={{ width: size * 0.6, background: "oklch(0.12 0.02 55 / 55%)" }}
+          />
+          <span
+            aria-hidden
+            className="cosmetic-halo absolute rounded-full"
+            style={{
+              width: size * 1.12,
+              height: size * 1.12,
+              background: `conic-gradient(from 0deg, transparent, ${skin.ring}, transparent 68%)`,
+            }}
           />
           <span
             className={cn(
@@ -83,6 +104,7 @@ export function Companion({ size = 96 }: { size?: number }) {
               background: def.aura,
               // Equipped Companion Skin — appearance only, identity untouched.
               ["--tw-ring-color" as string]: skin.ring,
+              boxShadow: `0 0 26px -4px ${skin.ring}`,
               transform: `rotateY(${offset.face}deg) rotate(${mood === "celebrate" ? -6 : 0}deg)`,
               transition: "transform 300ms ease-out",
             }}
@@ -108,7 +130,35 @@ export function Companion({ size = 96 }: { size?: number }) {
                 style={{ background: skin.tint, opacity: skin.tintOpacity }}
               />
             )}
+            {/* Rim light so the sprite reads against any camera feed. */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-full"
+              style={{
+                background:
+                  "radial-gradient(120% 90% at 30% 15%, oklch(1 0 0 / 22%), transparent 60%)",
+              }}
+            />
           </span>
+
+          {/* Drifting motes — three cheap, transform-only particles. */}
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="animate-float-soft pointer-events-none absolute rounded-full"
+              style={{
+                width: 5 - i,
+                height: 5 - i,
+                background: skin.ring,
+                opacity: 0.75,
+                left: `${18 + i * 30}%`,
+                top: `${8 + i * 22}%`,
+                animationDelay: `${i * 0.8}s`,
+                filter: "blur(0.4px)",
+              }}
+            />
+          ))}
 
           {mood === "celebrate" && (
             <Sparkles className="text-gold absolute -top-3 -right-2 h-6 w-6 animate-ping" />
@@ -239,13 +289,8 @@ function QuestPopup({
   onClose: () => void;
 }) {
   return (
-    <div className="pointer-events-auto absolute inset-0 z-40 grid place-items-center px-6">
-      <button
-        className="absolute inset-0 bg-background/60 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-label="Dismiss quest"
-      />
-      <div className="animate-rise-in glass-strong rune-ring relative w-full max-w-sm rounded-3xl p-5">
+    <GameModal label="Companion quest" onClose={onClose} panelClassName="max-w-sm">
+      <div className="glass-strong rune-ring relative w-full rounded-3xl p-5">
         <p className="text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
           Companion Quest
         </p>
@@ -264,7 +309,7 @@ function QuestPopup({
           </QuestButton>
         </div>
       </div>
-    </div>
+    </GameModal>
   );
 }
 

@@ -105,8 +105,9 @@ export function sleeveStyle(cosmetic: Cosmetic): SleeveStyle {
   const tier = cosmeticTier(cosmetic);
   return {
     background: cosmetic.preview,
-    opacity: tier === "common" ? 0.14 : tier === "rare" ? 0.2 : 0.26,
-    ring: cosmetic.accent ?? "oklch(0.79 0.135 84 / 35%)",
+    // Higher contrast so a purchased sleeve is unmistakable on a card.
+    opacity: tier === "common" ? 0.2 : tier === "rare" ? 0.3 : tier === "epic" ? 0.4 : 0.48,
+    ring: cosmetic.accent ?? "oklch(0.79 0.135 84 / 55%)",
     shimmer: tier === "epic" || tier === "legendary",
   };
 }

@@ -8,10 +8,17 @@ export type ExplorerSettings = {
   explorerName: string | null;
   favouriteCardId: string | null;
   favouriteGuardianId: string | null;
+  /** Achievement shown inside the equipped achievement frame on the profile. */
+  showcasedAchievementId: string | null;
 };
 
 export function emptyExplorerSettings(): ExplorerSettings {
-  return { explorerName: null, favouriteCardId: null, favouriteGuardianId: null };
+  return {
+    explorerName: null,
+    favouriteCardId: null,
+    favouriteGuardianId: null,
+    showcasedAchievementId: null,
+  };
 }
 
 export function loadExplorerSettings(): ExplorerSettings {

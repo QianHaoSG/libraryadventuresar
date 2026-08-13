@@ -1,4 +1,4 @@
-import { Lock, Sparkles } from "lucide-react";
+import { Check, Lock, Sparkles } from "lucide-react";
 import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { isNewCard, isOwned, isUpgraded } from "@/lib/game/collection";
 import { CardSleeveLayer } from "@/components/cosmetics/CosmeticVisuals";
@@ -34,22 +34,41 @@ export function KnowledgeCardView({
   return (
     <button
       onClick={() => onClick?.(card)}
+      aria-pressed={selected ?? undefined}
       className={cn(
         "glass-panel relative w-full overflow-hidden rounded-2xl p-3 text-left transition-all duration-300 active:scale-[0.98]",
         !owned && "opacity-55",
-        selected && "rune-ring",
+        selected && "z-10 -translate-y-1 scale-[1.015] border-primary",
       )}
-      style={{ boxShadow: owned ? `0 0 0 1px ${style.ring}` : undefined }}
+      style={{
+        boxShadow: selected
+          ? "0 0 0 2px var(--gold), 0 12px 30px -10px oklch(0.79 0.135 84 / 60%), var(--glow-gold)"
+          : owned
+            ? `0 0 0 1px ${style.ring}`
+            : undefined,
+      }}
     >
       <CardSleeveLayer cosmetic={sleeve} />
+      {selected && (
+        <span
+          aria-hidden
+          className="animate-pulse-glow pointer-events-none absolute inset-0 rounded-2xl"
+          style={{ background: "radial-gradient(120% 80% at 50% 0%, oklch(0.79 0.135 84 / 18%), transparent 65%)" }}
+        />
+      )}
       {tag && (
         <span
           className={cn(
-            "absolute top-2 right-2 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase",
+            "absolute top-2 right-2 z-10 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase",
             tag === "Locked" ? "glass-panel text-muted-foreground" : "gold-fill",
           )}
         >
           {tag}
+        </span>
+      )}
+      {selected && (
+        <span className="gold-fill absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase">
+          <Check className="h-3 w-3" /> Selected
         </span>
       )}
       <div className="relative flex items-start gap-3">

@@ -33,8 +33,10 @@ export function MapScene() {
   const [recenterNonce, setRecenterNonce] = useState(0);
   const [bearing, setBearing] = useState(0);
   const [picking, setPicking] = useState(false);
+  const [gpsMinimised, setGpsMinimised] = useState(false);
 
   const lowAccuracy = !manual && accuracy != null && accuracy > LOW_ACCURACY_THRESHOLD;
+  const gpsWarning = lowAccuracy || status === "denied";
 
   return (
     <div className="absolute inset-0">
@@ -68,8 +70,8 @@ export function MapScene() {
         </ClientOnly>
       </div>
 
-      {/* Low accuracy banner */}
-      {(lowAccuracy || status === "denied") && (
+      {/* Low accuracy warning — minimisable, but never disappears on its own. */}
+      {gpsWarning && !gpsMinimised && (
         <div className="absolute inset-x-0 top-[19rem] z-20 px-3">
           <div className="animate-rise-in mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-background/85 p-3 backdrop-blur-md">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -80,6 +82,12 @@ export function MapScene() {
               <p className="mt-0.5 text-[11px] text-muted-foreground">
                 Indoor walls scatter GPS. Tap the map to place yourself manually.
               </p>
+              <button
+                onClick={() => setGpsMinimised(true)}
+                className="mt-1.5 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase active:scale-95"
+              >
+                Minimise
+              </button>
             </div>
             <button
               onClick={() => {
@@ -95,6 +103,20 @@ export function MapScene() {
             </button>
           </div>
         </div>
+      )}
+
+      {/* Persistent compact indicator once minimised. */}
+      {gpsWarning && gpsMinimised && (
+        <button
+          onClick={() => setGpsMinimised(false)}
+          aria-label="Show location accuracy warning"
+          className="animate-rise-in absolute top-[19rem] left-3 z-20 flex items-center gap-1.5 rounded-full bg-background/85 px-3 py-1.5 backdrop-blur-md active:scale-95"
+        >
+          <AlertTriangle className="h-3.5 w-3.5 text-primary" />
+          <span className="text-[10px] font-semibold tracking-[0.12em] text-foreground uppercase">
+            {status === "denied" ? "No GPS" : `±${Math.round(accuracy ?? 0)}m`}
+          </span>
+        </button>
       )}
 
       {/* Floating actions */}

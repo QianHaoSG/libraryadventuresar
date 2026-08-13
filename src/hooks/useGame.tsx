@@ -131,6 +131,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     explorerName: null,
     favouriteCardId: null,
     favouriteGuardianId: null,
+    showcasedAchievementId: null,
   });
   const [queue, setQueue] = useState<AchievementDef[]>([]);
   // Mirrors the persisted Secret Questline completion so the "Seal of the

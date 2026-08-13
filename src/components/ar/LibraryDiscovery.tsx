@@ -2,6 +2,7 @@ import { MapPin, Shield, Sparkles } from "lucide-react";
 import { useLibrary } from "@/hooks/useLibrary";
 import { companionForLibrary } from "@/lib/companions";
 import { QuestButton } from "@/components/ar/Primitives";
+import { GameModal } from "@/components/ui/GameModal";
 
 /** Full-screen animated library discovery popup + floating notification. */
 export function LibraryDiscovery() {
@@ -10,9 +11,8 @@ export function LibraryDiscovery() {
   return (
     <>
       {discovery && (
-        <div className="pointer-events-auto absolute inset-0 z-50 grid place-items-center px-6">
-          <div className="absolute inset-0 animate-[fade-in_400ms_ease-out] bg-background/70 backdrop-blur-[3px]" />
-          <div className="animate-rise-in glass-strong rune-ring relative w-full max-w-sm overflow-hidden rounded-3xl p-6 text-center">
+        <GameModal label="Library discovered" dismissible={false} panelClassName="max-w-sm">
+          <div className="glass-strong rune-ring relative w-full overflow-hidden rounded-3xl p-6 text-center">
             <div
               className="pointer-events-none absolute -top-24 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
               style={{ background: "var(--gradient-gold)" }}
@@ -51,7 +51,7 @@ export function LibraryDiscovery() {
               <QuestButton onClick={confirmDiscovery}>Enter the Library</QuestButton>
             </div>
           </div>
-        </div>
+        </GameModal>
       )}
 
       {notice && (
