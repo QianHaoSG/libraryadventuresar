@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Shield, Swords, Heart } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useGame } from "@/hooks/useGame";
@@ -17,6 +17,7 @@ import {
   type BattleState,
 } from "@/lib/game/guardians";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
+import { useAudio } from "@/hooks/useAudio";
 import { grantSecretRewards } from "@/lib/game/secretRewards";
 import { SECRET_GUARDIAN_CARD_ID, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { packGuardianCard } from "@/lib/cardPacks";
@@ -36,8 +37,17 @@ export function BattlePanel() {
   const [showFeedback, setShowFeedback] = useState(false);
 
   const { store: secretStore, atClueLibrary, solveCurrentClue } = useSecretQuest();
+  const { setBattleActive } = useAudio();
   const secretUnlocked = secretStore.stage === "complete";
   const [targetId, setTargetId] = useState<string | null>(null);
+
+  /* Battle score follows the single battle source of truth — normal Guardians,
+     the Secret Guardian and Secret Trials all flow through `battle`. */
+  const inBattle = battle?.status === "active";
+  useEffect(() => {
+    setBattleActive(!!inBattle);
+    return () => setBattleActive(false);
+  }, [inBattle, setBattleActive]);
 
   const library = profile?.currentLibrary ?? "";
   const libraryGuardian = useMemo(() => guardianForLibrary(library), [library]);
