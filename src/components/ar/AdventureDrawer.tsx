@@ -87,6 +87,27 @@ export function AdventureDrawer() {
   /* Hiding the sheet must never hide the rest of the AR chrome. */
   useEffect(() => setDrawerOpen(open && expanded), [open, expanded, setDrawerOpen]);
 
+  /**
+   * The bottom sheet is persistent navigation, NOT a modal. vaul still sets
+   * `pointer-events: none` on <body> while the sheet is mounted/dragged, which
+   * kills all interaction with the AR camera and the map behind it. True modals
+   * (GameModal) block the background with their own backdrop, so we can safely
+   * keep the body interactive at all times here.
+   */
+  useEffect(() => {
+    const body = document.body;
+    const unblock = () => {
+      if (body.style.pointerEvents === "none") body.style.pointerEvents = "";
+    };
+    unblock();
+    const observer = new MutationObserver(unblock);
+    observer.observe(body, { attributes: true, attributeFilter: ["style"] });
+    return () => {
+      observer.disconnect();
+      unblock();
+    };
+  }, []);
+
   return (
     <>
       {/* Restore pill when the sheet has been swiped away */}
