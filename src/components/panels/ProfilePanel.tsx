@@ -107,6 +107,7 @@ export function ProfilePanel() {
   const { profile } = usePlayer();
   const { stats, explorer, setExplorer, collection, shop, equip, equipped, achievements } =
     useGame();
+  const { muted, toggleMuted, music, toggleMusic } = useAudio();
   const [editing, setEditing] = useState<"card" | "guardian" | "achievement" | null>(null);
 
   const unlockedAchievements = useMemo(
