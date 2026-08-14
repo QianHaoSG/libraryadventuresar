@@ -38,7 +38,6 @@ export function ExplorerProfile({
 }) {
   const { profile } = usePlayer();
   const { stats, explorer, equipped, treeSummary } = useGame();
-  const { muted, toggleMuted, music, toggleMusic } = useAudio();
   if (!profile) return null;
 
   const banner = previewBanner ?? equipped("banner");
