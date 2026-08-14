@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Coins, Flame, Shield, Sparkles, Swords, Trophy, UserRound } from "lucide-react";
+import { Coins, Flame, Music, Shield, Sparkles, Swords, Trophy, UserRound, Volume2 } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useGame } from "@/hooks/useGame";
+import { useAudio } from "@/hooks/useAudio";
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
 import {
@@ -106,6 +107,7 @@ export function ProfilePanel() {
   const { profile } = usePlayer();
   const { stats, explorer, setExplorer, collection, shop, equip, equipped, achievements } =
     useGame();
+  const { muted, toggleMuted, music, toggleMusic } = useAudio();
   const [editing, setEditing] = useState<"card" | "guardian" | "achievement" | null>(null);
 
   const unlockedAchievements = useMemo(
@@ -300,6 +302,49 @@ export function ProfilePanel() {
           )}
         </RuneCard>
       </div>
+
+      <SectionTitle title="Settings · Audio" hint="Saved on this device" />
+      <RuneCard>
+        <div className="flex flex-col gap-2">
+          <button
+            onClick={toggleMusic}
+            aria-pressed={music && !muted}
+            className="glass-panel flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left active:scale-[0.98]"
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <Music className="h-4 w-4 text-primary" /> Music
+            </span>
+            <span
+              className={cn(
+                "rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.14em] uppercase",
+                music ? "gold-fill" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {music ? "On" : "Off"}
+            </span>
+          </button>
+          <button
+            onClick={toggleMuted}
+            aria-pressed={!muted}
+            className="glass-panel flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left active:scale-[0.98]"
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <Volume2 className="h-4 w-4 text-primary" /> Sound
+            </span>
+            <span
+              className={cn(
+                "rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.14em] uppercase",
+                muted ? "bg-muted text-muted-foreground" : "gold-fill",
+              )}
+            >
+              {muted ? "Off" : "On"}
+            </span>
+          </button>
+          <p className="text-[10px] text-muted-foreground">
+            Music needs sound enabled. Both choices persist on this device.
+          </p>
+        </div>
+      </RuneCard>
 
       <SectionTitle title="Appearance" hint="Owned cosmetics" />
       <div className="space-y-2.5">

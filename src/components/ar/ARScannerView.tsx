@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Camera, FlashlightIcon, HelpCircle, RefreshCw, ScanLine, Sparkles } from "lucide-react";
+import { ArrowLeft, Camera, FlashlightIcon, HelpCircle, MapPin, RefreshCw, ScanLine, Sparkles } from "lucide-react";
 import { ARCamera, type CamState } from "@/components/ar/ARCamera";
 import { ARWorldNodes } from "@/components/ar/ARWorldNodes";
 import { CameraHelpModal } from "@/components/ar/CameraHelpModal";
 import { VirtualLibraryViewer } from "@/components/ar/VirtualLibraryViewer";
 import { BookScanner } from "@/components/ar/BookScanner";
 import { useGeo } from "@/hooks/useGeo";
+import { useLibrary } from "@/hooks/useLibrary";
+import { LOW_ACCURACY_THRESHOLD } from "@/lib/geo";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
 import { useAudio } from "@/hooks/useAudio";
 import { cn } from "@/lib/utils";
 
 /** Dedicated full-screen AR scanner, opened only on an explicit user tap. */
 export function ARScannerView({ onClose }: { onClose: () => void }) {
-  const { requestHeadingPermission } = useGeo();
+  const { requestHeadingPermission, accuracy, status, manual } = useGeo();
+  const { currentLibrary } = useLibrary();
   const { announce } = useAnnouncer();
   const { play } = useAudio();
   const [started, setStarted] = useState(false);
@@ -25,6 +28,17 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
   const [leaving, setLeaving] = useState(false);
 
   const failed = camState === "denied" || camState === "unsupported";
+
+  const lowAccuracy = !manual && accuracy != null && accuracy > LOW_ACCURACY_THRESHOLD;
+  const locked = manual || (status === "ready" && !lowAccuracy);
+  const locationStatus =
+    status === "denied" || status === "unsupported"
+      ? "Location unavailable"
+      : lowAccuracy
+        ? "Low accuracy"
+        : locked
+          ? "Location locked"
+          : "Locating…";
 
   const beginScan = async () => {
     await requestHeadingPermission();
@@ -79,6 +93,27 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
           <p className="gold-text text-sm font-semibold">
             {failed ? "Virtual library mode" : started ? "Tracking" : "Standing by"}
           </p>
+        </div>
+      </div>
+
+      {/* Small AR location HUD — reads the shared GPS/library state only. */}
+      <div className="pointer-events-none absolute inset-x-0 top-[4.75rem] z-40 flex justify-center px-3">
+        <div className="animate-rise-in flex max-w-[92%] items-center gap-2 rounded-full border border-primary/30 bg-black/55 px-3 py-1.5 backdrop-blur-md">
+          <span className="relative grid h-4 w-4 shrink-0 place-items-center">
+            <MapPin className="h-3.5 w-3.5 text-primary" />
+            {locked && (
+              <span className="absolute inset-0 animate-ping rounded-full bg-primary/25" aria-hidden />
+            )}
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="gold-text truncate text-[10px] font-bold tracking-[0.18em] uppercase">
+              {currentLibrary?.name ?? "Unknown location"}
+            </p>
+            <p className="truncate text-[9px] text-white/70">
+              {currentLibrary?.shortName ?? "Singapore"} · {locationStatus}
+              {accuracy != null && ` • GPS ±${Math.round(accuracy)}m`}
+            </p>
+          </div>
         </div>
       </div>
 

@@ -14,6 +14,11 @@ type AudioValue = {
   scene: MusicScene;
   /** Switches the score. Safe to call from effects — repeats are ignored. */
   setScene: (scene: MusicScene) => void;
+  /**
+   * Battle overrides whatever ambience is playing, and releases back to it
+   * when the encounter ends. Repeat calls with the same value are no-ops.
+   */
+  setBattleActive: (active: boolean) => void;
   /** Short interaction blip; silent while muted. */
   play: (kind: Sfx) => void;
 };
@@ -88,7 +93,9 @@ function createCtx(): AudioContext | null {
 export function AudioProvider({ children }: { children: ReactNode }) {
   const [muted, setMuted] = useState(true);
   const [music, setMusic] = useState(true);
-  const [scene, setSceneState] = useState<MusicScene>("explore");
+  const [baseScene, setSceneState] = useState<MusicScene>("explore");
+  const [battleActive, setBattleActiveState] = useState(false);
+  const scene: MusicScene = battleActive ? "battle" : baseScene;
 
   useEffect(() => {
     const saved = readSlot<{ muted?: boolean; music?: boolean }>("audio", {});
@@ -117,6 +124,10 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   const setScene = useCallback((next: MusicScene) => {
     setSceneState((prev) => (prev === next ? prev : next));
+  }, []);
+
+  const setBattleActive = useCallback((active: boolean) => {
+    setBattleActiveState((prev) => (prev === active ? prev : active));
   }, []);
 
   const play = useCallback(
@@ -203,8 +214,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   }, [muted, music, scene]);
 
   const value = useMemo(
-    () => ({ muted, toggleMuted, music, toggleMusic, scene, setScene, play }),
-    [muted, toggleMuted, music, toggleMusic, scene, setScene, play],
+    () => ({ muted, toggleMuted, music, toggleMusic, scene, setScene, setBattleActive, play }),
+    [muted, toggleMuted, music, toggleMusic, scene, setScene, setBattleActive, play],
   );
   return <AudioContext_.Provider value={value}>{children}</AudioContext_.Provider>;
 }
@@ -218,6 +229,7 @@ export function useAudio(): AudioValue {
       toggleMusic: () => {},
       scene: "explore",
       setScene: () => {},
+      setBattleActive: () => {},
       play: () => {},
     }
   );
