@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Coins, Flame, Shield, Sparkles, Swords, Trophy, UserRound } from "lucide-react";
+import { Coins, Flame, Music, Shield, Sparkles, Swords, Trophy, UserRound, Volume2 } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useGame } from "@/hooks/useGame";
+import { useAudio } from "@/hooks/useAudio";
 import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
 import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
 import {
