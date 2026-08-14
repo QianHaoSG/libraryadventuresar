@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Eye, Sparkles } from "lucide-react";
 import { useSecretQuest } from "@/hooks/useSecretQuest";
+import { useAudio } from "@/hooks/useAudio";
 import { QuestButton } from "@/components/ar/Primitives";
 import { GameModal } from "@/components/ui/GameModal";
 import {
@@ -20,7 +21,14 @@ import { cn } from "@/lib/utils";
 export function SecretQuestLayer() {
   const { visible, store, whisper, clue, progress, nextWhisper, finishReveal } =
     useSecretQuest();
+  const { setScene } = useAudio();
   const [clueOpen, setClueOpen] = useState(false);
+
+  /* The questline owns the ambience while it is live; battle overrides it. */
+  const secretActive = visible && store.stage !== "complete";
+  useEffect(() => {
+    setScene(secretActive ? "secret" : "explore");
+  }, [secretActive, setScene]);
 
   if (!visible) return null;
 
