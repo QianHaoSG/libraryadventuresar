@@ -1,236 +1,336 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 import { readSlot, writeSlot } from "@/lib/game/storage";
+import explorationTrack from "@/assets/audio/exploration.mp3.asset.json";
+import battleTrack from "@/assets/audio/guardian-battle.mp3.asset.json";
+import secretTrack from "@/assets/audio/secret-quest.mp3.asset.json";
+import clickSfx from "@/assets/audio/button-click.mp3.asset.json";
+import victorySfx from "@/assets/audio/victory.mp3.asset.json";
+import loseSfx from "@/assets/audio/lose.mp3.asset.json";
+import cardRevealSfx from "@/assets/audio/card-reveal.mp3.asset.json";
 
 export type MusicScene = "explore" | "battle" | "secret";
-type Sfx = "tap" | "reward" | "alert" | "select" | "unlock";
+export type Sfx = "click" | "victory" | "lose" | "card-reveal";
 
-type AudioValue = {
+/** The only audio assets in the game. */
+const MUSIC_SRC: Record<MusicScene, string> = {
+  explore: explorationTrack.url,
+  battle: battleTrack.url,
+  secret: secretTrack.url,
+};
+
+const SFX_SRC: Record<Sfx, string> = {
+  click: clickSfx.url,
+  victory: victorySfx.url,
+  lose: loseSfx.url,
+  "card-reveal": cardRevealSfx.url,
+};
+
+type Settings = {
+  music: boolean;
+  sfx: boolean;
+  musicVolume: number;
+  sfxVolume: number;
+};
+
+const DEFAULTS: Settings = { music: true, sfx: true, musicVolume: 0.6, sfxVolume: 0.8 };
+
+type AudioValue = Settings & {
+  scene: MusicScene;
+  toggleMusic: () => void;
+  toggleSfx: () => void;
+  setMusicVolume: (v: number) => void;
+  setSfxVolume: (v: number) => void;
+  /** Base ambience: "explore" or "secret". Battle overrides it. */
+  setScene: (scene: MusicScene) => void;
+  setBattleActive: (active: boolean) => void;
+  /** Fire a one-shot effect. Safe to call rapidly — never stacks. */
+  play: (kind: Sfx) => void;
+  /** Stop a one-shot effect early (its UI disappeared). */
+  stop: (kind: Sfx) => void;
+  /** Legacy alias kept for the mute button: mirrors the SFX switch. */
   muted: boolean;
   toggleMuted: () => void;
-  /** Background score on/off, independent from the UI blips. */
-  music: boolean;
-  toggleMusic: () => void;
-  scene: MusicScene;
-  /** Switches the score. Safe to call from effects — repeats are ignored. */
-  setScene: (scene: MusicScene) => void;
-  /**
-   * Battle overrides whatever ambience is playing, and releases back to it
-   * when the encounter ends. Repeat calls with the same value are no-ops.
-   */
-  setBattleActive: (active: boolean) => void;
-  /** Short interaction blip; silent while muted. */
-  play: (kind: Sfx) => void;
 };
 
-const AudioContext_ = createContext<AudioValue | null>(null);
+const AudioCtx = createContext<AudioValue | null>(null);
 
-const TONES: Record<Sfx, number[]> = {
-  tap: [520],
-  select: [620, 780],
-  reward: [660, 880],
-  unlock: [523, 659, 784],
-  alert: [400, 320],
+const FALLBACK: AudioValue = {
+  ...DEFAULTS,
+  scene: "explore",
+  toggleMusic: () => {},
+  toggleSfx: () => {},
+  setMusicVolume: () => {},
+  setSfxVolume: () => {},
+  setScene: () => {},
+  setBattleActive: () => {},
+  play: () => {},
+  stop: () => {},
+  muted: false,
+  toggleMuted: () => {},
 };
-
-/**
- * Royalty-free by construction: the score is generated live with oscillators,
- * so no third-party audio files or licences are involved.
- * Each scene is a slow chord loop in a different mode.
- */
-const SCENES: Record<MusicScene, { chords: number[][]; beat: number; wave: OscillatorType; gain: number }> = {
-  explore: {
-    // Warm library pad — A minor 9 / F / C / G
-    chords: [
-      [220, 261.63, 329.63],
-      [174.61, 220, 261.63],
-      [196, 246.94, 293.66],
-      [164.81, 207.65, 246.94],
-    ],
-    beat: 4.2,
-    wave: "sine",
-    gain: 0.05,
-  },
-  battle: {
-    // Driving, low and tense — D minor with a fifth pulse
-    chords: [
-      [146.83, 220, 293.66],
-      [138.59, 207.65, 277.18],
-      [155.56, 233.08, 311.13],
-      [130.81, 196, 261.63],
-    ],
-    beat: 2.1,
-    wave: "triangle",
-    gain: 0.055,
-  },
-  secret: {
-    // Whispering, unresolved — whole-tone shimmer
-    chords: [
-      [164.81, 233.08, 329.63],
-      [155.56, 220, 311.13],
-      [174.61, 246.94, 349.23],
-      [146.83, 207.65, 293.66],
-    ],
-    beat: 5.4,
-    wave: "sine",
-    gain: 0.042,
-  },
-};
-
-function createCtx(): AudioContext | null {
-  if (typeof window === "undefined") return null;
-  const Ctor =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctor) return null;
-  try {
-    return new Ctor();
-  } catch {
-    return null;
-  }
-}
 
 export function AudioProvider({ children }: { children: ReactNode }) {
-  const [muted, setMuted] = useState(true);
-  const [music, setMusic] = useState(true);
-  const [baseScene, setSceneState] = useState<MusicScene>("explore");
+  const [settings, setSettings] = useState<Settings>(DEFAULTS);
+  const [baseScene, setBaseScene] = useState<MusicScene>("explore");
   const [battleActive, setBattleActiveState] = useState(false);
   const scene: MusicScene = battleActive ? "battle" : baseScene;
 
   useEffect(() => {
-    const saved = readSlot<{ muted?: boolean; music?: boolean }>("audio", {});
-    setMuted(saved.muted ?? true);
-    setMusic(saved.music ?? true);
+    const saved = readSlot<Partial<Settings>>("audio", {});
+    setSettings({ ...DEFAULTS, ...saved });
   }, []);
 
-  const persist = useCallback((patch: { muted?: boolean; music?: boolean }) => {
-    const prev = readSlot<{ muted?: boolean; music?: boolean }>("audio", {});
-    writeSlot("audio", { ...prev, ...patch });
+  const patch = useCallback((next: Partial<Settings>) => {
+    setSettings((prev) => {
+      const merged = { ...prev, ...next };
+      writeSlot("audio", merged);
+      return merged;
+    });
   }, []);
 
-  const toggleMuted = useCallback(() => {
-    setMuted((m) => {
-      persist({ muted: !m });
-      return !m;
-    });
-  }, [persist]);
+  const toggleMusic = useCallback(
+    () => patch({ music: !settingsRef.current.music }),
+    [patch],
+  );
+  const toggleSfx = useCallback(() => patch({ sfx: !settingsRef.current.sfx }), [patch]);
+  const setMusicVolume = useCallback((v: number) => patch({ musicVolume: v }), [patch]);
+  const setSfxVolume = useCallback((v: number) => patch({ sfxVolume: v }), [patch]);
 
-  const toggleMusic = useCallback(() => {
-    setMusic((m) => {
-      persist({ music: !m });
-      return !m;
-    });
-  }, [persist]);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
   const setScene = useCallback((next: MusicScene) => {
-    setSceneState((prev) => (prev === next ? prev : next));
+    setBaseScene((prev) => (prev === next ? prev : next === "battle" ? prev : next));
   }, []);
 
   const setBattleActive = useCallback((active: boolean) => {
     setBattleActiveState((prev) => (prev === active ? prev : active));
   }, []);
 
-  const play = useCallback(
-    (kind: Sfx) => {
-      if (muted) return;
-      const ctx = createCtx();
-      if (!ctx) return;
-      try {
-        TONES[kind].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          gain.gain.value = 0.05;
-          osc.connect(gain).connect(ctx.destination);
-          const start = ctx.currentTime + i * 0.09;
-          osc.start(start);
-          osc.stop(start + 0.11);
-        });
-        setTimeout(() => void ctx.close(), 700);
-      } catch {
-        /* audio unavailable */
+  /* ------------------------- background music (one) ------------------------ */
+
+  /** Exactly one music element exists for the whole app lifetime. */
+  const elRef = useRef<HTMLAudioElement | null>(null);
+  const fadeRef = useRef<number | null>(null);
+  const blockedRef = useRef(false);
+
+  const ensureEl = useCallback(() => {
+    if (typeof window === "undefined") return null;
+    if (!elRef.current) {
+      const el = new Audio();
+      el.loop = true;
+      el.preload = "auto";
+      el.volume = 0;
+      elRef.current = el;
+    }
+    return elRef.current;
+  }, []);
+
+  const clearFade = () => {
+    if (fadeRef.current != null) {
+      window.clearInterval(fadeRef.current);
+      fadeRef.current = null;
+    }
+  };
+
+  const fadeTo = useCallback((el: HTMLAudioElement, target: number, done?: () => void) => {
+    clearFade();
+    const step = 0.06;
+    fadeRef.current = window.setInterval(() => {
+      const delta = target - el.volume;
+      if (Math.abs(delta) <= step) {
+        el.volume = Math.max(0, Math.min(1, target));
+        clearFade();
+        done?.();
+        return;
       }
-    },
-    [muted],
-  );
+      el.volume = Math.max(0, Math.min(1, el.volume + Math.sign(delta) * step));
+    }, 40);
+  }, []);
 
-  /* ------------------------------- the score ------------------------------ */
-
-  const engine = useRef<{ ctx: AudioContext; master: GainNode; timer: number } | null>(null);
-
+  // Drives the single element to match {scene, music enabled, volume}.
   useEffect(() => {
-    const stop = () => {
-      const live = engine.current;
-      if (!live) return;
-      engine.current = null;
-      window.clearInterval(live.timer);
-      try {
-        live.master.gain.setTargetAtTime(0, live.ctx.currentTime, 0.4);
-        setTimeout(() => void live.ctx.close(), 1200);
-      } catch {
-        /* already closed */
-      }
-    };
+    const el = ensureEl();
+    if (!el) return;
+    const target = settings.musicVolume;
 
-    if (muted || !music) {
-      stop();
+    if (!settings.music) {
+      clearFade();
+      el.pause();
+      el.currentTime = 0;
+      el.volume = 0;
       return;
     }
 
-    const ctx = createCtx();
-    if (!ctx) return;
-    const preset = SCENES[scene];
-    const master = ctx.createGain();
-    master.gain.value = 0;
-    master.connect(ctx.destination);
-    master.gain.setTargetAtTime(preset.gain, ctx.currentTime, 1.2);
+    const src = MUSIC_SRC[scene];
+    const changed = !el.src.endsWith(src);
 
-    let index = 0;
-    const voice = () => {
-      const chord = preset.chords[index % preset.chords.length]!;
-      index += 1;
-      const now = ctx.currentTime;
-      chord.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = preset.wave;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(0.35 / (i + 1), now + preset.beat * 0.35);
-        gain.gain.linearRampToValueAtTime(0, now + preset.beat * 0.98);
-        osc.connect(gain).connect(master);
-        osc.start(now);
-        osc.stop(now + preset.beat);
-      });
+    const start = () => {
+      if (changed) {
+        el.pause();
+        el.currentTime = 0;
+        el.src = src;
+        el.volume = 0;
+      }
+      const attempt = el.play();
+      if (attempt) {
+        attempt
+          .then(() => {
+            blockedRef.current = false;
+            fadeTo(el, target);
+          })
+          .catch(() => {
+            // Autoplay refused — wait for the next real interaction, silently.
+            blockedRef.current = true;
+          });
+      } else {
+        fadeTo(el, target);
+      }
     };
 
-    voice();
-    const timer = window.setInterval(voice, preset.beat * 1000);
-    engine.current = { ctx, master, timer };
-    void ctx.resume?.();
+    if (changed && !el.paused) {
+      // Stop the old track completely before the new one starts: never overlap.
+      fadeTo(el, 0, start);
+    } else {
+      start();
+      if (!changed) fadeTo(el, target);
+    }
+  }, [scene, settings.music, settings.musicVolume, ensureEl, fadeTo]);
 
-    return stop;
-  }, [muted, music, scene]);
+  // Autoplay recovery: one retry per user gesture, no console spam.
+  useEffect(() => {
+    const resume = () => {
+      const el = elRef.current;
+      if (!el || !blockedRef.current || !settingsRef.current.music) return;
+      el.play()
+        .then(() => {
+          blockedRef.current = false;
+          fadeTo(el, settingsRef.current.musicVolume);
+        })
+        .catch(() => {});
+    };
+    const opts = { passive: true } as const;
+    window.addEventListener("pointerdown", resume, opts);
+    window.addEventListener("keydown", resume, opts);
+    window.addEventListener("touchstart", resume, opts);
+    return () => {
+      window.removeEventListener("pointerdown", resume);
+      window.removeEventListener("keydown", resume);
+      window.removeEventListener("touchstart", resume);
+    };
+  }, [fadeTo]);
 
-  const value = useMemo(
-    () => ({ muted, toggleMuted, music, toggleMusic, scene, setScene, setBattleActive, play }),
-    [muted, toggleMuted, music, toggleMusic, scene, setScene, setBattleActive, play],
+  // Release the element when the provider goes away.
+  useEffect(
+    () => () => {
+      clearFade();
+      const el = elRef.current;
+      if (el) {
+        el.pause();
+        el.src = "";
+      }
+      elRef.current = null;
+    },
+    [],
   );
-  return <AudioContext_.Provider value={value}>{children}</AudioContext_.Provider>;
+
+  /* -------------------------------- effects ------------------------------- */
+
+  /** One reusable element per effect: rapid taps restart, never stack. */
+  const sfxRef = useRef<Partial<Record<Sfx, HTMLAudioElement>>>({});
+
+  const stop = useCallback((kind: Sfx) => {
+    const el = sfxRef.current[kind];
+    if (!el) return;
+    el.pause();
+    el.currentTime = 0;
+  }, []);
+
+  const play = useCallback((kind: Sfx) => {
+    if (typeof window === "undefined") return;
+    if (!settingsRef.current.sfx) return;
+    let el = sfxRef.current[kind];
+    if (!el) {
+      el = new Audio(SFX_SRC[kind]);
+      el.preload = "auto";
+      sfxRef.current[kind] = el;
+    }
+    el.volume = settingsRef.current.sfxVolume;
+    try {
+      el.currentTime = 0;
+    } catch {
+      /* not seekable yet */
+    }
+    void el.play().catch(() => {});
+  }, []);
+
+  // Turning effects off silences anything mid-flight immediately.
+  useEffect(() => {
+    if (settings.sfx) {
+      Object.values(sfxRef.current).forEach((el) => {
+        if (el) el.volume = settings.sfxVolume;
+      });
+      return;
+    }
+    Object.values(sfxRef.current).forEach((el) => {
+      if (!el) return;
+      el.pause();
+      el.currentTime = 0;
+    });
+  }, [settings.sfx, settings.sfxVolume]);
+
+  useEffect(() => {
+    const bag = sfxRef.current;
+    return () => {
+      Object.values(bag).forEach((el) => {
+        if (!el) return;
+        el.pause();
+        el.src = "";
+      });
+    };
+  }, []);
+
+  const value = useMemo<AudioValue>(
+    () => ({
+      ...settings,
+      scene,
+      toggleMusic,
+      toggleSfx,
+      setMusicVolume,
+      setSfxVolume,
+      setScene,
+      setBattleActive,
+      play,
+      stop,
+      muted: !settings.sfx,
+      toggleMuted: toggleSfx,
+    }),
+    [
+      settings,
+      scene,
+      toggleMusic,
+      toggleSfx,
+      setMusicVolume,
+      setSfxVolume,
+      setScene,
+      setBattleActive,
+      play,
+      stop,
+    ],
+  );
+
+  return <AudioCtx.Provider value={value}>{children}</AudioCtx.Provider>;
 }
 
 export function useAudio(): AudioValue {
-  return (
-    useContext(AudioContext_) ?? {
-      muted: true,
-      toggleMuted: () => {},
-      music: true,
-      toggleMusic: () => {},
-      scene: "explore",
-      setScene: () => {},
-      setBattleActive: () => {},
-      play: () => {},
-    }
-  );
+  return useContext(AudioCtx) ?? FALLBACK;
 }
