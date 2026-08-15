@@ -107,7 +107,8 @@ export function ProfilePanel() {
   const { profile } = usePlayer();
   const { stats, explorer, setExplorer, collection, shop, equip, equipped, achievements } =
     useGame();
-  const { muted, toggleMuted, music, toggleMusic } = useAudio();
+  const { sfx, toggleSfx, music, toggleMusic, musicVolume, sfxVolume, setMusicVolume, setSfxVolume } =
+    useAudio();
   const [editing, setEditing] = useState<"card" | "guardian" | "achievement" | null>(null);
 
   const unlockedAchievements = useMemo(
@@ -308,7 +309,7 @@ export function ProfilePanel() {
         <div className="flex flex-col gap-2">
           <button
             onClick={toggleMusic}
-            aria-pressed={music && !muted}
+            aria-pressed={music}
             className="glass-panel flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left active:scale-[0.98]"
           >
             <span className="flex items-center gap-2 text-sm font-semibold">
@@ -323,9 +324,21 @@ export function ProfilePanel() {
               {music ? "On" : "Off"}
             </span>
           </button>
+          <label className="glass-panel flex items-center gap-3 rounded-xl px-3 py-2.5">
+            <span className="w-24 shrink-0 text-[11px] text-muted-foreground">Music volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(musicVolume * 100)}
+              onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
+              className="h-1.5 w-full accent-[color:var(--primary)]"
+              aria-label="Music volume"
+            />
+          </label>
           <button
-            onClick={toggleMuted}
-            aria-pressed={!muted}
+            onClick={toggleSfx}
+            aria-pressed={sfx}
             className="glass-panel flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left active:scale-[0.98]"
           >
             <span className="flex items-center gap-2 text-sm font-semibold">
@@ -334,14 +347,26 @@ export function ProfilePanel() {
             <span
               className={cn(
                 "rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.14em] uppercase",
-                muted ? "bg-muted text-muted-foreground" : "gold-fill",
+                sfx ? "gold-fill" : "bg-muted text-muted-foreground",
               )}
             >
-              {muted ? "Off" : "On"}
+              {sfx ? "On" : "Off"}
             </span>
           </button>
+          <label className="glass-panel flex items-center gap-3 rounded-xl px-3 py-2.5">
+            <span className="w-24 shrink-0 text-[11px] text-muted-foreground">Effects volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(sfxVolume * 100)}
+              onChange={(e) => setSfxVolume(Number(e.target.value) / 100)}
+              className="h-1.5 w-full accent-[color:var(--primary)]"
+              aria-label="Sound effects volume"
+            />
+          </label>
           <p className="text-[10px] text-muted-foreground">
-            Music needs sound enabled. Both choices persist on this device.
+            Music and effects are independent. All choices persist on this device.
           </p>
         </div>
       </RuneCard>
