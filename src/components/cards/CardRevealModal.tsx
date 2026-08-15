@@ -5,6 +5,7 @@ import { KnowledgeCardView } from "@/components/cards/KnowledgeCardView";
 import { CardArtworkImage, hasCardImage } from "@/components/cards/CardArtworkImage";
 import { RARITY_STYLE, type KnowledgeCard } from "@/lib/knowledgeCards";
 import { GameModal } from "@/components/ui/GameModal";
+import { useAudio } from "@/hooks/useAudio";
 
 export type RewardSummary = {
   xp: number;
@@ -33,6 +34,14 @@ export function CardRevealModal({
   const [phase, setPhase] = useState<"gains" | "pack" | "reveal">("gains");
   const [details, setDetails] = useState(false);
   const style = RARITY_STYLE[card.rarity];
+  const { play, stop } = useAudio();
+
+  /* The reveal sting belongs to the reveal itself — closing early cuts it. */
+  useEffect(() => {
+    if (phase !== "reveal") return;
+    play("card-reveal");
+    return () => stop("card-reveal");
+  }, [phase, play, stop]);
 
   useEffect(() => {
     if (phase !== "gains") return;
