@@ -37,7 +37,7 @@ export function BattlePanel() {
   const [showFeedback, setShowFeedback] = useState(false);
 
   const { store: secretStore, atClueLibrary, solveCurrentClue } = useSecretQuest();
-  const { setBattleActive } = useAudio();
+  const { setBattleActive, play, stop } = useAudio();
   const secretUnlocked = secretStore.stage === "complete";
   const [targetId, setTargetId] = useState<string | null>(null);
 
@@ -48,6 +48,17 @@ export function BattlePanel() {
     setBattleActive(!!inBattle);
     return () => setBattleActive(false);
   }, [inBattle, setBattleActive]);
+
+  /* Outcome stings follow the result screen: leaving it cuts them short. */
+  const outcome = battle && battle.status !== "active" && !showFeedback ? battle.status : null;
+  useEffect(() => {
+    if (!outcome) return;
+    play(outcome === "won" ? "victory" : "lose");
+    return () => {
+      stop("victory");
+      stop("lose");
+    };
+  }, [outcome, play, stop]);
 
   const library = profile?.currentLibrary ?? "";
   const libraryGuardian = useMemo(() => guardianForLibrary(library), [library]);
@@ -60,6 +71,7 @@ export function BattlePanel() {
 
   const begin = () => {
     if (!deckStats.isComplete) return;
+    play("click");
     setBattle(startBattle(guardian, deckStats.cards, { secretTrial: isTrial }));
     setPickedCard(deckStats.cards[0] ?? null);
     setRewarded(false);
