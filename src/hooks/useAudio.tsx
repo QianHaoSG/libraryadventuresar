@@ -97,6 +97,9 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
   const toggleMusic = useCallback(
     () => patch({ music: !settingsRef.current.music }),
     [patch],
@@ -104,9 +107,6 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const toggleSfx = useCallback(() => patch({ sfx: !settingsRef.current.sfx }), [patch]);
   const setMusicVolume = useCallback((v: number) => patch({ musicVolume: v }), [patch]);
   const setSfxVolume = useCallback((v: number) => patch({ sfxVolume: v }), [patch]);
-
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
 
   const setScene = useCallback((next: MusicScene) => {
     setBaseScene((prev) => (prev === next ? prev : next === "battle" ? prev : next));

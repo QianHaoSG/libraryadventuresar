@@ -60,7 +60,7 @@ export function MapScene() {
                 const def = LIBRARY_LOOKUP(id);
                 if (def) {
                   enterLibrary(def);
-                  play("tap");
+                  play("click");
                   announce(`${def.name} selected`);
                 }
               }}
@@ -142,7 +142,7 @@ export function MapScene() {
           label="Re-center map on my location"
           onClick={() => {
             setRecenterNonce((n) => n + 1);
-            play("tap");
+            play("click");
           }}
           active
         >

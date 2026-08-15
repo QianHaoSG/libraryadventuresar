@@ -43,7 +43,7 @@ export function ARScannerView({ onClose }: { onClose: () => void }) {
   const beginScan = async () => {
     await requestHeadingPermission();
     setStarted(true);
-    play("tap");
+    play("click");
     announce("AR scanner starting. Calibrate your compass.");
   };
 
