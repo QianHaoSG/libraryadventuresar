@@ -288,6 +288,40 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     });
   }, [settings.sfx, settings.sfxVolume]);
 
+  /**
+   * Global click feedback: one shared "click" effect for deliberate taps on
+   * real controls (buttons, links, tabs, cards). Scrolling, dragging, hovering,
+   * typing and passive state changes never trigger it. Opt out of any control
+   * with `data-no-sfx`.
+   */
+  const lastClickRef = useRef(0);
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target || typeof target.closest !== "function") return;
+
+      const control = target.closest<HTMLElement>(
+        'button, a[href], [role="button"], [role="tab"], [role="menuitem"], [role="option"], [data-sfx-click]',
+      );
+      if (!control) return;
+      if (control.closest("[data-no-sfx]")) return;
+      if (control.hasAttribute("disabled") || control.getAttribute("aria-disabled") === "true") {
+        return;
+      }
+      // Text entry / range controls are not "game actions".
+      const tag = control.tagName.toLowerCase();
+      if (tag === "input" || tag === "textarea" || control.getAttribute("role") === "slider") return;
+
+      const now = Date.now();
+      if (now - lastClickRef.current < 120) return; // never stack rapid taps
+      lastClickRef.current = now;
+      play("click");
+    };
+
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [play]);
+
   useEffect(() => {
     const bag = sfxRef.current;
     return () => {
