@@ -1,11 +1,11 @@
 {
-  "version": 1,
   "asset_id": "1c4772b0-1fc0-4e80-8884-d48c1838a112",
-  "project_id": "aa6dc0dc-0796-476f-bd4f-50d2ae5d41dc",
-  "url": "/__l5e/assets-v1/1c4772b0-1fc0-4e80-8884-d48c1838a112/tampines-mossy-codex.png",
-  "r2_key": "a/v1/aa6dc0dc-0796-476f-bd4f-50d2ae5d41dc/1c4772b0-1fc0-4e80-8884-d48c1838a112/tampines-mossy-codex.png",
-  "original_filename": "tampines-mossy-codex.png",
-  "size": 172456,
   "content_type": "image/png",
-  "created_at": "2026-08-11T03:18:22Z"
+  "created_at": "2026-08-11T03:18:22Z",
+  "original_filename": "tampines-mossy-codex.png",
+  "project_id": "c66933d9-5eee-4fe5-9ecb-16e4a7e313e7",
+  "r2_key": "a/v1/c66933d9-5eee-4fe5-9ecb-16e4a7e313e7/1c4772b0-1fc0-4e80-8884-d48c1838a112/tampines-mossy-codex.png",
+  "size": 172456,
+  "url": "/__l5e/assets-v1/1c4772b0-1fc0-4e80-8884-d48c1838a112/tampines-mossy-codex.png",
+  "version": 1
 }

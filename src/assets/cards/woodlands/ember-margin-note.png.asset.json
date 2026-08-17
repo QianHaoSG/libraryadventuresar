@@ -1,11 +1,11 @@
 {
-  "version": 1,
   "asset_id": "deb3dd90-e561-426b-a341-7c670870069c",
-  "project_id": "aa6dc0dc-0796-476f-bd4f-50d2ae5d41dc",
-  "url": "/__l5e/assets-v1/deb3dd90-e561-426b-a341-7c670870069c/woodlands-ember-margin-note.png",
-  "r2_key": "a/v1/aa6dc0dc-0796-476f-bd4f-50d2ae5d41dc/deb3dd90-e561-426b-a341-7c670870069c/woodlands-ember-margin-note.png",
-  "original_filename": "woodlands-ember-margin-note.png",
-  "size": 114466,
   "content_type": "image/png",
-  "created_at": "2026-08-11T03:18:58Z"
+  "created_at": "2026-08-11T03:18:58Z",
+  "original_filename": "woodlands-ember-margin-note.png",
+  "project_id": "c66933d9-5eee-4fe5-9ecb-16e4a7e313e7",
+  "r2_key": "a/v1/c66933d9-5eee-4fe5-9ecb-16e4a7e313e7/deb3dd90-e561-426b-a341-7c670870069c/woodlands-ember-margin-note.png",
+  "size": 114466,
+  "url": "/__l5e/assets-v1/deb3dd90-e561-426b-a341-7c670870069c/woodlands-ember-margin-note.png",
+  "version": 1
 }
