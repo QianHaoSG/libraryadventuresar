@@ -153,7 +153,7 @@ export function AdventureDrawer() {
 
             {/* Tab rail */}
             <div className="shrink-0 px-3 pb-2">
-              <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
+              <div className="scroll-hidden grid max-h-[30dvh] w-full gap-1.5 overflow-y-auto overscroll-contain [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
                 {tabs.map(({ id, label, icon: Icon }) => {
                   const active = tab === id && expanded;
                   return (

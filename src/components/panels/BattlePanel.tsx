@@ -193,7 +193,8 @@ export function BattlePanel() {
         </div>
         {record && (
           <p className="mt-2 text-[11px] text-muted-foreground">
-            {record.wins} victories · {record.losses} defeats
+            {record.wins} {record.wins === 1 ? "victory" : "victories"} ·{" "}
+            {record.losses} {record.losses === 1 ? "defeat" : "defeats"}
           </p>
         )}
 

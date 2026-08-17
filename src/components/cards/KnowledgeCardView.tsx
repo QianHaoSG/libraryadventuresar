@@ -66,11 +66,6 @@ export function KnowledgeCardView({
           {tag}
         </span>
       )}
-      {selected && (
-        <span className="gold-fill absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase">
-          <Check className="h-3 w-3" /> Selected
-        </span>
-      )}
       <div className="relative flex items-start gap-3">
         <span
           className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl"
@@ -111,6 +106,11 @@ export function KnowledgeCardView({
           {card.knowledgePower}
         </span>
       </div>
+      {selected && (
+        <span className="gold-fill relative mt-2 flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-[0.12em] uppercase">
+          <Check className="h-3 w-3" /> Selected
+        </span>
+      )}
     </button>
   );
 }

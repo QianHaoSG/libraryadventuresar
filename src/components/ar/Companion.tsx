@@ -223,7 +223,7 @@ export function DialogueBox({
   const drag = useRef<number | null>(null);
 
   return (
-    <div className="animate-sheet-up pointer-events-auto absolute right-[4.5rem] bottom-[5.5rem] left-3 z-30 sm:right-24 sm:left-auto sm:w-[24rem]">
+    <div className="animate-sheet-up pointer-events-auto absolute right-[4.5rem] bottom-[calc(170px+0.75rem)] left-3 z-30 sm:right-24 sm:left-auto sm:w-[24rem]">
       <div
         className="glass-strong rune-ring rounded-2xl p-4 backdrop-blur-md"
         onPointerDown={(e) => {

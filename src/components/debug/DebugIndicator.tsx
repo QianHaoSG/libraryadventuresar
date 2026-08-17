@@ -10,7 +10,7 @@ export function DebugIndicator() {
   if (!debugMode || panelOpen) return null;
 
   return (
-    <div className="pointer-events-none fixed top-[max(0.5rem,env(safe-area-inset-top))] left-2 z-[65] flex flex-col items-start gap-1">
+    <div className="pointer-events-none fixed top-[calc(max(0.5rem,env(safe-area-inset-top))+3rem)] left-2 z-[65] flex flex-col items-start gap-1">
       <button
         type="button"
         onClick={() => setPanelOpen(true)}
