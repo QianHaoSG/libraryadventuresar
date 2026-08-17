@@ -53,7 +53,9 @@ export function GameModal({
       e.preventDefault();
       if (dismissible) closeRef.current?.();
     };
-    document.addEventListener("keydown", onKey, true);
+    // window is the first capture-phase target, so this runs before the
+    // drawer's own capture listener on `document`.
+    window.addEventListener("keydown", onKey, true);
 
     const body = document.body;
     const prevOverflow = body.style.overflow;
@@ -62,7 +64,7 @@ export function GameModal({
     body.style.touchAction = "none";
 
     return () => {
-      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keydown", onKey, true);
       const i = modalStack.indexOf(id);
       if (i >= 0) modalStack.splice(i, 1);
       if (modalStack.length === 0) {
