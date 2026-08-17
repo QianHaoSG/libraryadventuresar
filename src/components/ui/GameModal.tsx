@@ -81,7 +81,9 @@ export function GameModal({
       // `pointer-events: none` on <body> while it is being dragged.
       style={{ pointerEvents: "auto" }}
       className={cn(
-        "fixed inset-0 z-[120] flex justify-center overscroll-contain bg-background/80 px-4 backdrop-blur-[5px]",
+        // Scrollable + safe-area padded so a tall panel's primary action can
+        // never end up below the fold (or behind the bottom navigation).
+        "fixed inset-0 z-[120] flex justify-center overflow-y-auto overscroll-contain bg-background/80 px-4 py-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-[5px]",
         align === "bottom" ? "items-end sm:items-center" : "items-center",
         className,
       )}
@@ -91,7 +93,7 @@ export function GameModal({
       onWheel={(e) => e.stopPropagation()}
     >
       <div
-        className={cn("animate-rise-in w-full max-w-md", panelClassName)}
+        className={cn("animate-rise-in my-auto w-full max-w-md", panelClassName)}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >
