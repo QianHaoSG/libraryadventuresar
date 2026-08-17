@@ -36,24 +36,36 @@ export function GameModal({
   closeRef.current = onClose;
 
   useEffect(() => {
+    const id = Symbol("modal");
+    modalStack.push(id);
+
+    /**
+     * Escape is handled in the capture phase on `document` and stopped
+     * immediately, so it never reaches the vaul drawer (which would otherwise
+     * close the whole Adventure sheet along with the modal). Non-dismissible
+     * modals still swallow the key so forced flows cannot be bypassed.
+     */
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !dismissible) return;
+      if (e.key !== "Escape") return;
+      if (modalStack[modalStack.length - 1] !== id) return;
       e.stopPropagation();
-      closeRef.current?.();
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (dismissible) closeRef.current?.();
     };
-    window.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
 
     const body = document.body;
     const prevOverflow = body.style.overflow;
     const prevTouch = body.style.touchAction;
-    openModals += 1;
     body.style.overflow = "hidden";
     body.style.touchAction = "none";
 
     return () => {
-      window.removeEventListener("keydown", onKey);
-      openModals = Math.max(0, openModals - 1);
-      if (openModals === 0) {
+      document.removeEventListener("keydown", onKey, true);
+      const i = modalStack.indexOf(id);
+      if (i >= 0) modalStack.splice(i, 1);
+      if (modalStack.length === 0) {
         body.style.overflow = prevOverflow;
         body.style.touchAction = prevTouch;
       }
