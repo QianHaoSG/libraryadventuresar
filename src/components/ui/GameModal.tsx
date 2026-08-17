@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
-/** How many modals are currently mounted — the last one restores body scroll. */
-let openModals = 0;
+/** Stack of mounted modals — only the topmost reacts to Escape. */
+const modalStack: symbol[] = [];
 
 /**
  * The single popup surface for the whole game.
