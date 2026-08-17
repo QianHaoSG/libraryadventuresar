@@ -153,7 +153,14 @@ export function AdventureDrawer() {
 
             {/* Tab rail */}
             <div className="shrink-0 px-3 pb-2">
-              <div className="grid w-full gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]">
+              <div
+                className={cn(
+                  "scroll-hidden grid w-full gap-1.5 overflow-y-auto overscroll-contain [grid-template-columns:repeat(auto-fit,minmax(64px,1fr))]",
+                  // Collapsed the sheet only shows the peek strip, so the rail
+                  // scrolls instead of rendering rows below the fold.
+                  expanded ? "max-h-[30dvh]" : "max-h-[112px]",
+                )}
+              >
                 {tabs.map(({ id, label, icon: Icon }) => {
                   const active = tab === id && expanded;
                   return (

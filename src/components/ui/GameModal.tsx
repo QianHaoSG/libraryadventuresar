@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
-/** How many modals are currently mounted — the last one restores body scroll. */
-let openModals = 0;
+/** Stack of mounted modals — only the topmost reacts to Escape. */
+const modalStack: symbol[] = [];
 
 /**
  * The single popup surface for the whole game.
@@ -36,24 +36,38 @@ export function GameModal({
   closeRef.current = onClose;
 
   useEffect(() => {
+    const id = Symbol("modal");
+    modalStack.push(id);
+
+    /**
+     * Escape is handled in the capture phase on `document` and stopped
+     * immediately, so it never reaches the vaul drawer (which would otherwise
+     * close the whole Adventure sheet along with the modal). Non-dismissible
+     * modals still swallow the key so forced flows cannot be bypassed.
+     */
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !dismissible) return;
+      if (e.key !== "Escape") return;
+      if (modalStack[modalStack.length - 1] !== id) return;
       e.stopPropagation();
-      closeRef.current?.();
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (dismissible) closeRef.current?.();
     };
-    window.addEventListener("keydown", onKey);
+    // window is the first capture-phase target, so this runs before the
+    // drawer's own capture listener on `document`.
+    window.addEventListener("keydown", onKey, true);
 
     const body = document.body;
     const prevOverflow = body.style.overflow;
     const prevTouch = body.style.touchAction;
-    openModals += 1;
     body.style.overflow = "hidden";
     body.style.touchAction = "none";
 
     return () => {
-      window.removeEventListener("keydown", onKey);
-      openModals = Math.max(0, openModals - 1);
-      if (openModals === 0) {
+      window.removeEventListener("keydown", onKey, true);
+      const i = modalStack.indexOf(id);
+      if (i >= 0) modalStack.splice(i, 1);
+      if (modalStack.length === 0) {
         body.style.overflow = prevOverflow;
         body.style.touchAction = prevTouch;
       }
@@ -69,7 +83,9 @@ export function GameModal({
       // `pointer-events: none` on <body> while it is being dragged.
       style={{ pointerEvents: "auto" }}
       className={cn(
-        "fixed inset-0 z-[120] flex justify-center overscroll-contain bg-background/80 px-4 backdrop-blur-[5px]",
+        // Scrollable + safe-area padded so a tall panel's primary action can
+        // never end up below the fold (or behind the bottom navigation).
+        "fixed inset-0 z-[120] flex justify-center overflow-y-auto overscroll-contain bg-background/80 px-4 py-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-[5px]",
         align === "bottom" ? "items-end sm:items-center" : "items-center",
         className,
       )}
@@ -79,7 +95,7 @@ export function GameModal({
       onWheel={(e) => e.stopPropagation()}
     >
       <div
-        className={cn("animate-rise-in w-full max-w-md", panelClassName)}
+        className={cn("animate-rise-in my-auto w-full max-w-md", panelClassName)}
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
       >

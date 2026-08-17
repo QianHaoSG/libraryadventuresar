@@ -10,7 +10,9 @@ export function DebugIndicator() {
   if (!debugMode || panelOpen) return null;
 
   return (
-    <div className="pointer-events-none fixed top-[max(0.5rem,env(safe-area-inset-top))] left-2 z-[65] flex flex-col items-start gap-1">
+    // z-30 keeps the badge under the Adventure drawer (z-40) so it can never
+    // cover the drawer handle or its tab rail, while staying visible on the AR view.
+    <div className="pointer-events-none fixed top-[calc(max(0.5rem,env(safe-area-inset-top))+3rem)] left-2 z-30 flex flex-col items-start gap-1">
       <button
         type="button"
         onClick={() => setPanelOpen(true)}

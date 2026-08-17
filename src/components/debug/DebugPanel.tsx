@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useLibrary } from "@/hooks/useLibrary";
@@ -42,6 +41,7 @@ import {
   DEBUG_TEST_BOOK,
   SECRET_STAGE_OPTIONS,
 } from "@/lib/game/debug";
+import { GameModal } from "@/components/ui/GameModal";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------ small pieces ------------------------------ */
@@ -126,14 +126,16 @@ export function DebugPanel() {
     return Number.isFinite(n) ? n : fallback;
   };
 
-  return createPortal(
-    // `pointerEvents: auto` is required: the Adventure drawer is a modal dialog and
-    // sets `pointer-events: none` on <body> while open, which would otherwise make
-    // this portal (a sibling of the drawer) completely unclickable.
-    <div
-      className="fixed inset-0 z-[70] flex flex-col bg-background/95 backdrop-blur-md"
-      style={{ pointerEvents: "auto" }}
+  // Uses the shared GameModal surface: scroll lock, Escape close, background
+  // blocking and portalling are all handled there — no second modal system.
+  return (
+    <GameModal
+      label="Developer debug panel"
+      onClose={() => setPanelOpen(false)}
+      className="px-0 py-0"
+      panelClassName="my-0 h-[100dvh] max-w-none"
     >
+    <div className="flex h-full flex-col bg-background/95 backdrop-blur-md">
       <header className="flex items-center justify-between gap-3 border-b border-border/60 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold tracking-[0.2em] text-destructive uppercase">
@@ -563,7 +565,7 @@ export function DebugPanel() {
           </div>
         </Section>
       </div>
-    </div>,
-    document.body,
+    </div>
+    </GameModal>
   );
 }
