@@ -22,6 +22,9 @@ type Props = {
 
 const FALLBACK: LatLng = { lat: 1.3521, lng: 103.8198 }; // Singapore
 
+type DraggableLike = { _startPos: L.Point; _newPos: L.Point; _updatePosition: () => void };
+
+
 function avatarIcon() {
   return L.divIcon({
     className: "",
@@ -69,7 +72,14 @@ export default function ExplorationMap({
   const pickRef = useRef(pickingLocation);
   pickRef.current = pickingLocation;
   const followRef = useRef(true);
+  /** Live rotation of the map surface, read by the drag correction below. */
+  const bearingRef = useRef(bearing);
+  bearingRef.current = bearing;
+  /** Removes the pointer listeners used to counter-rotate drags. */
+  const cleanupRef = useRef<(() => void) | null>(null);
   const [mapReady, setMapReady] = useState(0);
+
+
 
 
   /* ------------------------------ bootstrap ----------------------------- */
@@ -102,6 +112,65 @@ export default function ExplorationMap({
       followRef.current = false;
     });
 
+    /**
+     * The compass rotates (and scales) the map surface with CSS, but Leaflet
+     * still reads raw screen deltas — so dragging felt rotated after using the
+     * compass. Track the pointer ourselves and rebuild the pane position from
+     * the counter-rotated gesture, so a swipe always moves the map the way it
+     * looks on screen (idempotent: safe if Leaflet re-applies the position).
+     */
+    const draggable = (map.dragging as unknown as { _draggable?: DraggableLike })?._draggable;
+
+    if (draggable) {
+      const original = draggable._updatePosition.bind(draggable);
+      let start: { x: number; y: number } | null = null;
+      let current: { x: number; y: number } | null = null;
+
+      const point = (e: Event) => {
+        const t = (e as TouchEvent).touches?.[0] as Touch | undefined;
+        const src = t ?? (e as PointerEvent);
+        return { x: src.clientX, y: src.clientY };
+      };
+      const onDown = (e: Event) => {
+        start = point(e);
+        current = start;
+      };
+      const onMove = (e: Event) => {
+        if (start) current = point(e);
+      };
+      const opts = { capture: true, passive: true } as const;
+      window.addEventListener("pointerdown", onDown, opts);
+      window.addEventListener("touchstart", onDown, opts);
+      window.addEventListener("pointermove", onMove, opts);
+      window.addEventListener("touchmove", onMove, opts);
+      cleanupRef.current = () => {
+        window.removeEventListener("pointerdown", onDown, true);
+        window.removeEventListener("touchstart", onDown, true);
+        window.removeEventListener("pointermove", onMove, true);
+        window.removeEventListener("touchmove", onMove, true);
+      };
+
+      draggable._updatePosition = function patched(this: DraggableLike) {
+        const deg = bearingRef.current;
+        if (deg && start && current) {
+          const scale = 1.45;
+          const rad = (-deg * Math.PI) / 180;
+          const cos = Math.cos(rad);
+          const sin = Math.sin(rad);
+          const dx = current.x - start.x;
+          const dy = current.y - start.y;
+          this._newPos = this._startPos.add(
+            L.point((dx * cos - dy * sin) / scale, (dx * sin + dy * cos) / scale),
+          );
+        }
+        original();
+      };
+    }
+
+
+
+
+
 
     LIBRARY_DEFS.forEach((def) => {
       const marker = L.marker([def.coords.lat, def.coords.lng], {
@@ -117,6 +186,8 @@ export default function ExplorationMap({
     setTimeout(() => map.invalidateSize(), 120);
 
     return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
       map.remove();
       mapRef.current = null;
       poisRef.current = {};
@@ -125,6 +196,7 @@ export default function ExplorationMap({
       radiusRef.current = null;
       accuracyRef.current = null;
     };
+
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
