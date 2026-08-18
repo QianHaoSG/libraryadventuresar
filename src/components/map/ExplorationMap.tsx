@@ -106,6 +106,35 @@ export default function ExplorationMap({
       followRef.current = false;
     });
 
+    /**
+     * The compass rotates (and scales) the map surface with CSS, but Leaflet
+     * still reads raw screen deltas — so dragging felt rotated after using the
+     * compass. Counter-rotate the drag offset by the current bearing so a
+     * finger swipe always moves the map the way it looks on screen.
+     */
+    const draggable = map.dragging?.["_draggable"] as
+      | { _startPos: L.Point; _newPos: L.Point; _updatePosition: () => void }
+      | undefined;
+    if (draggable) {
+      const original = draggable._updatePosition.bind(draggable);
+      draggable._updatePosition = function patched(this: typeof draggable) {
+        const deg = bearingRef.current;
+        if (deg) {
+          const scale = 1.45;
+          const rad = (-deg * Math.PI) / 180;
+          const cos = Math.cos(rad);
+          const sin = Math.sin(rad);
+          const off = this._newPos.subtract(this._startPos);
+          this._newPos = this._startPos.add(
+            L.point((off.x * cos - off.y * sin) / scale, (off.x * sin + off.y * cos) / scale),
+          );
+        }
+        original();
+      };
+    }
+
+
+
 
     LIBRARY_DEFS.forEach((def) => {
       const marker = L.marker([def.coords.lat, def.coords.lng], {
