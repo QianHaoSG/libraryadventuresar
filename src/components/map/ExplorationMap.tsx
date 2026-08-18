@@ -22,6 +22,9 @@ type Props = {
 
 const FALLBACK: LatLng = { lat: 1.3521, lng: 103.8198 }; // Singapore
 
+type DraggableLike = { _startPos: L.Point; _newPos: L.Point; _updatePosition: () => void };
+
+
 function avatarIcon() {
   return L.divIcon({
     className: "",
