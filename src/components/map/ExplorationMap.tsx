@@ -183,6 +183,8 @@ export default function ExplorationMap({
     setTimeout(() => map.invalidateSize(), 120);
 
     return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
       map.remove();
       mapRef.current = null;
       poisRef.current = {};
@@ -191,6 +193,7 @@ export default function ExplorationMap({
       radiusRef.current = null;
       accuracyRef.current = null;
     };
+
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
