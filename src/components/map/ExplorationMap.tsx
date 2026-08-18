@@ -112,32 +112,58 @@ export default function ExplorationMap({
     /**
      * The compass rotates (and scales) the map surface with CSS, but Leaflet
      * still reads raw screen deltas — so dragging felt rotated after using the
-     * compass. Counter-rotate the drag offset by the current bearing so a
-     * finger swipe always moves the map the way it looks on screen.
+     * compass. Track the pointer ourselves and rebuild the pane position from
+     * the counter-rotated gesture, so a swipe always moves the map the way it
+     * looks on screen (idempotent: safe if Leaflet re-applies the position).
      */
     const draggable = (map.dragging as unknown as { _draggable?: DraggableLike })?._draggable;
 
     if (draggable) {
       const original = draggable._updatePosition.bind(draggable);
-      // `_updatePosition` can run more than once for the same pointer move, so
-      // remember the last corrected result and never rotate it twice.
-      let lastCorrected: L.Point | null = null;
+      let start: { x: number; y: number } | null = null;
+      let current: { x: number; y: number } | null = null;
+
+      const point = (e: Event) => {
+        const t = (e as TouchEvent).touches?.[0] as Touch | undefined;
+        const src = t ?? (e as PointerEvent);
+        return { x: src.clientX, y: src.clientY };
+      };
+      const onDown = (e: Event) => {
+        start = point(e);
+        current = start;
+      };
+      const onMove = (e: Event) => {
+        if (start) current = point(e);
+      };
+      const opts = { capture: true, passive: true } as const;
+      window.addEventListener("pointerdown", onDown, opts);
+      window.addEventListener("touchstart", onDown, opts);
+      window.addEventListener("pointermove", onMove, opts);
+      window.addEventListener("touchmove", onMove, opts);
+      cleanupRef.current = () => {
+        window.removeEventListener("pointerdown", onDown, true);
+        window.removeEventListener("touchstart", onDown, true);
+        window.removeEventListener("pointermove", onMove, true);
+        window.removeEventListener("touchmove", onMove, true);
+      };
+
       draggable._updatePosition = function patched(this: DraggableLike) {
         const deg = bearingRef.current;
-        if (deg && !(lastCorrected && this._newPos.equals(lastCorrected))) {
+        if (deg && start && current) {
           const scale = 1.45;
           const rad = (-deg * Math.PI) / 180;
           const cos = Math.cos(rad);
           const sin = Math.sin(rad);
-          const off = this._newPos.subtract(this._startPos);
-          lastCorrected = this._startPos.add(
-            L.point((off.x * cos - off.y * sin) / scale, (off.x * sin + off.y * cos) / scale),
+          const dx = current.x - start.x;
+          const dy = current.y - start.y;
+          this._newPos = this._startPos.add(
+            L.point((dx * cos - dy * sin) / scale, (dx * sin + dy * cos) / scale),
           );
-          this._newPos = lastCorrected;
         }
         original();
       };
     }
+
 
 
 
