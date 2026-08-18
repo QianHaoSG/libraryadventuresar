@@ -112,9 +112,8 @@ export default function ExplorationMap({
      * compass. Counter-rotate the drag offset by the current bearing so a
      * finger swipe always moves the map the way it looks on screen.
      */
-    const draggable = map.dragging?.["_draggable"] as
-      | { _startPos: L.Point; _newPos: L.Point; _updatePosition: () => void }
-      | undefined;
+    const draggable = (map.dragging as unknown as { _draggable?: DraggableLike })?._draggable;
+
     if (draggable) {
       const original = draggable._updatePosition.bind(draggable);
       draggable._updatePosition = function patched(this: typeof draggable) {
