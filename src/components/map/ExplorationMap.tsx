@@ -75,7 +75,10 @@ export default function ExplorationMap({
   /** Live rotation of the map surface, read by the drag correction below. */
   const bearingRef = useRef(bearing);
   bearingRef.current = bearing;
+  /** Removes the pointer listeners used to counter-rotate drags. */
+  const cleanupRef = useRef<(() => void) | null>(null);
   const [mapReady, setMapReady] = useState(0);
+
 
 
 
