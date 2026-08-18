@@ -69,7 +69,11 @@ export default function ExplorationMap({
   const pickRef = useRef(pickingLocation);
   pickRef.current = pickingLocation;
   const followRef = useRef(true);
+  /** Live rotation of the map surface, read by the drag correction below. */
+  const bearingRef = useRef(bearing);
+  bearingRef.current = bearing;
   const [mapReady, setMapReady] = useState(0);
+
 
 
   /* ------------------------------ bootstrap ----------------------------- */
