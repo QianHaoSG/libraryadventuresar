@@ -119,21 +119,26 @@ export default function ExplorationMap({
 
     if (draggable) {
       const original = draggable._updatePosition.bind(draggable);
-      draggable._updatePosition = function patched(this: typeof draggable) {
+      // `_updatePosition` can run more than once for the same pointer move, so
+      // remember the last corrected result and never rotate it twice.
+      let lastCorrected: L.Point | null = null;
+      draggable._updatePosition = function patched(this: DraggableLike) {
         const deg = bearingRef.current;
-        if (deg) {
+        if (deg && !(lastCorrected && this._newPos.equals(lastCorrected))) {
           const scale = 1.45;
           const rad = (-deg * Math.PI) / 180;
           const cos = Math.cos(rad);
           const sin = Math.sin(rad);
           const off = this._newPos.subtract(this._startPos);
-          this._newPos = this._startPos.add(
+          lastCorrected = this._startPos.add(
             L.point((off.x * cos - off.y * sin) / scale, (off.x * sin + off.y * cos) / scale),
           );
+          this._newPos = lastCorrected;
         }
         original();
       };
     }
+
 
 
 
