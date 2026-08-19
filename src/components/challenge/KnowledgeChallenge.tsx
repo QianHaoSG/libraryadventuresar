@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { QuestButton } from "@/components/ar/Primitives";
 import { GameModal } from "@/components/ui/GameModal";
@@ -50,11 +50,15 @@ export function KnowledgeChallenge({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round]);
 
+  /* Kept in a ref so a parent re-render can't restart the reward timer. */
+  const passRef = useRef<() => void>(() => {});
+  passRef.current = () => onPass(score, questions?.length ?? total);
+
   useEffect(() => {
     if (phase !== "preparing") return;
-    const t = setTimeout(() => onPass(score, questions?.length ?? total), 1500);
+    const t = setTimeout(() => passRef.current(), 1200);
     return () => clearTimeout(t);
-  }, [phase, onPass, score, questions, total]);
+  }, [phase]);
 
   const question = questions?.[index] ?? null;
   const count = questions?.length ?? total;
