@@ -325,8 +325,21 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
               <input
                 value={manual}
                 onChange={(e) => setManual(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleIsbn(manual);
+                  }
+                }}
+                onFocus={(e) => {
+                  const el = e.currentTarget;
+                  // Keep the field above the on-screen keyboard on phones.
+                  setTimeout(() => el.scrollIntoView({ block: "center" }), 300);
+                }}
                 placeholder="ISBN (10 or 13 digits)"
                 inputMode="numeric"
+                autoComplete="off"
+                enterKeyHint="search"
                 className="min-w-0 flex-1 rounded-full border border-border bg-transparent px-4 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground"
               />
               <QuestButton onClick={() => void handleIsbn(manual)}>Look up</QuestButton>

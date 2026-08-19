@@ -71,6 +71,9 @@ export function CardRevealModal({
                 {rewards.friendship}
               </p>
             </div>
+            <div className="mt-5 flex justify-center">
+              <QuestButton onClick={() => setPhase("pack")}>Continue</QuestButton>
+            </div>
           </div>
         )}
 
