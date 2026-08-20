@@ -84,11 +84,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const { status: geoStatus, position } = useGeo();
   const [store, setStore] = useState<LibraryStore | null>(null);
   const [cardStore, setCardStore] = useState<CardStore>({ byCard: {} });
-  const [daily, setDaily] = useState<DailyState>({
-    date: new Date().toISOString().slice(0, 10),
-    done: [],
-    bonusClaimed: false,
-  });
+  const [daily, setDaily] = useState<DailyState>(emptyDailyState);
   const [discovery, setDiscovery] = useState<LibraryDef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
