@@ -24,12 +24,17 @@ import {
   type NearbyLibrary,
 } from "@/lib/libraries";
 import {
+  addQuestProgress,
+  claimHiddenNode as claimHiddenNodeIn,
+  claimQuest,
   DAILY_BONUS,
   DAILY_QUESTS,
+  emptyDailyState,
   loadDailyState,
   saveDailyState,
   type DailyState,
   type QuestDef,
+  type QuestProgressKind,
 } from "@/lib/quests";
 import {
   grantCard,
@@ -79,11 +84,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const { status: geoStatus, position } = useGeo();
   const [store, setStore] = useState<LibraryStore | null>(null);
   const [cardStore, setCardStore] = useState<CardStore>({ byCard: {} });
-  const [daily, setDaily] = useState<DailyState>({
-    date: new Date().toISOString().slice(0, 10),
-    done: [],
-    bonusClaimed: false,
-  });
+  const [daily, setDaily] = useState<DailyState>(emptyDailyState);
+  /** Synchronous guards so rapid taps can never grant a reward twice. */
+  const claimGuard = useRef<Set<string>>(new Set());
+  const claimedNodes = useRef<Set<string>>(new Set());
   const [discovery, setDiscovery] = useState<LibraryDef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -205,13 +209,42 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   );
 
 
+  /** Records real quest progress. Never grants a reward on its own. */
+  const recordQuestProgress = useCallback((kind: QuestProgressKind, amount = 1) => {
+    setDaily((prev) => {
+      const next = addQuestProgress(prev, kind, amount);
+      if (next === prev) return prev;
+      saveDailyState(next);
+      return next;
+    });
+  }, []);
+
+  /** Claims a hidden AR node exactly once per day. Returns false if already claimed. */
+  const claimHiddenNode = useCallback((nodeId: string) => {
+    if (claimedNodes.current.has(nodeId)) return false;
+    claimedNodes.current.add(nodeId);
+    let granted = false;
+    setDaily((prev) => {
+      const next = claimHiddenNodeIn(prev, nodeId);
+      if (!next) return prev;
+      granted = true;
+      saveDailyState(next);
+      return next;
+    });
+    return granted;
+  }, []);
+
   const completeQuest = useCallback(
     (id: string) => {
       const quest = DAILY_QUESTS.find((q) => q.id === id);
-      if (!quest || daily.done.includes(id)) return;
-      const next: DailyState = { ...daily, done: [...daily.done, id] };
+      if (!quest) return;
+      if (claimGuard.current.has(id)) return;
+      const next = claimQuest(daily, quest);
+      if (!next) return;
+      claimGuard.current.add(id);
       saveDailyState(next);
       setDaily(next);
+
 
       gainXp(quest.reward.xp);
       gainCoins(quest.reward.coins);
