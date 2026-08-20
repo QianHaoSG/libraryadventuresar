@@ -24,12 +24,17 @@ import {
   type NearbyLibrary,
 } from "@/lib/libraries";
 import {
+  addQuestProgress,
+  claimHiddenNode as claimHiddenNodeIn,
+  claimQuest,
   DAILY_BONUS,
   DAILY_QUESTS,
+  emptyDailyState,
   loadDailyState,
   saveDailyState,
   type DailyState,
   type QuestDef,
+  type QuestProgressKind,
 } from "@/lib/quests";
 import {
   grantCard,
