@@ -85,6 +85,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<LibraryStore | null>(null);
   const [cardStore, setCardStore] = useState<CardStore>({ byCard: {} });
   const [daily, setDaily] = useState<DailyState>(emptyDailyState);
+  /** Synchronous guards so rapid taps can never grant a reward twice. */
+  const claimGuard = useRef<Set<string>>(new Set());
+  const claimedNodes = useRef<Set<string>>(new Set());
   const [discovery, setDiscovery] = useState<LibraryDef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
