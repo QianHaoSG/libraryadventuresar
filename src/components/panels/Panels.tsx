@@ -1,65 +1,36 @@
-import { useState } from "react";
 import { Check, Lock, Sparkles } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
-import { LIBRARIES, RANKS, rankFor, xpProgress } from "@/lib/profile";
+import { useLibrary } from "@/hooks/useLibrary";
+import { LIBRARIES, RANKS, rankFor } from "@/lib/profile";
+import { isQuestClaimed, questProgress } from "@/lib/quests";
 import { useCompanion } from "@/hooks/useCompanion";
 
-import { Meter, QuestButton, RuneCard, SectionTitle, StatPill } from "@/components/ar/Primitives";
+import { Meter, QuestButton, RuneCard, SectionTitle } from "@/components/ar/Primitives";
+import { QuestCard } from "@/components/ar/QuestCard";
 import { cn } from "@/lib/utils";
 import { DeveloperAccess } from "@/components/debug/DeveloperAccess";
 
-const QUESTS = [
-  { id: "q1", name: "Scan the Shelf of Whispers", xp: 30, coins: 15 },
-  { id: "q2", name: "Summon a Story Spirit", xp: 45, coins: 25 },
-  { id: "q3", name: "Return a Lost Tome", xp: 20, coins: 10 },
-];
-
 export function ExplorePanel() {
-  const { profile, gainXp, gainCoins, update } = usePlayer();
-  const [done, setDone] = useState<string[]>([]);
+  const { profile } = usePlayer();
+  // Explorer and Adventure share one authoritative quest state.
+  const { quests, daily, completeQuest } = useLibrary();
   if (!profile) return null;
-
-  const complete = (q: (typeof QUESTS)[number]) => {
-    if (done.includes(q.id)) return;
-    setDone((d) => [...d, q.id]);
-    gainXp(q.xp);
-    gainCoins(q.coins);
-    update((p) => ({
-      ...p,
-      reputation: {
-        ...p.reputation,
-        [p.currentLibrary]: (p.reputation[p.currentLibrary] ?? 0) + 8,
-      },
-      journal: [
-        { id: `${Date.now()}`, text: `Completed quest: ${q.name}.`, at: new Date().toISOString() },
-        ...p.journal,
-      ],
-    }));
-  };
 
   return (
     <div className="space-y-4">
       <SectionTitle title="Active Quests" hint={profile.currentLibrary} />
       <div className="space-y-2.5">
-        {QUESTS.map((q) => {
-          const cleared = done.includes(q.id);
+        {quests.map((q) => {
+          const p = questProgress(daily, q);
           return (
-            <RuneCard key={q.id} glow={!cleared}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{q.name}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    +{q.xp} XP · +{q.coins} coins
-                  </p>
-                </div>
-                <QuestButton
-                  variant={cleared ? "forest" : "gold"}
-                  onClick={() => complete(q)}
-                >
-                  {cleared ? "Cleared" : "Complete"}
-                </QuestButton>
-              </div>
-            </RuneCard>
+            <QuestCard
+              key={q.id}
+              quest={q}
+              claimed={isQuestClaimed(daily, q)}
+              value={p.value}
+              target={p.target}
+              onClaim={completeQuest}
+            />
           );
         })}
       </div>
@@ -82,6 +53,7 @@ export function ExplorePanel() {
     </div>
   );
 }
+
 
 export function MapPanel() {
   const { profile, update } = usePlayer();

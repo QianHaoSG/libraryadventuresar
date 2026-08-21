@@ -113,13 +113,15 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
 
   const requirements = useMemo(() => secretRequirements(ctx), [ctx]);
 
-  /* The moment every requirement is satisfied, the libraries begin to whisper. */
+  /* The moment every requirement is satisfied, the libraries begin to whisper.
+     Never evaluated against default/partially loaded stores. */
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !gameHydrated) return;
     if (store.stage !== "hidden") return;
     if (!requirementsMet(ctx)) return;
     persist(awaken(store));
-  }, [hydrated, store, ctx, persist]);
+  }, [hydrated, gameHydrated, store, ctx, persist]);
+
 
   /* Arriving is no longer enough: the library's guardian must be beaten in its
      Secret Questline form. BattlePanel calls solveCurrentClue() on victory. */
