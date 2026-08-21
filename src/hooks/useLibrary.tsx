@@ -62,7 +62,12 @@ type LibraryContextValue = {
   quests: QuestDef[];
   daily: DailyState;
   completeQuest: (id: string) => void;
+  /** Records real in-game progress for a quest requirement. Grants nothing. */
+  recordQuestProgress: (kind: QuestProgressKind, amount?: number) => void;
+  /** Claims a hidden AR node once per day. False when already claimed. */
+  claimHiddenNode: (nodeId: string) => boolean;
   claimDailyBonus: () => void;
+
   collection: KnowledgeCard[];
   awardCard: (
     cardId: string,
@@ -315,6 +320,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       quests: DAILY_QUESTS,
       daily,
       completeQuest,
+      recordQuestProgress,
+      claimHiddenNode,
       claimDailyBonus,
       collection,
       awardCard,
@@ -334,6 +341,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       notify,
       daily,
       completeQuest,
+      recordQuestProgress,
+      claimHiddenNode,
       claimDailyBonus,
       collection,
       awardCard,
@@ -341,6 +350,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       reloadStores,
     ],
   );
+
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
