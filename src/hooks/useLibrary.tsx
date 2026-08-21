@@ -62,7 +62,12 @@ type LibraryContextValue = {
   quests: QuestDef[];
   daily: DailyState;
   completeQuest: (id: string) => void;
+  /** Records real in-game progress for a quest requirement. Grants nothing. */
+  recordQuestProgress: (kind: QuestProgressKind, amount?: number) => void;
+  /** Claims a hidden AR node once per day. False when already claimed. */
+  claimHiddenNode: (nodeId: string) => boolean;
   claimDailyBonus: () => void;
+
   collection: KnowledgeCard[];
   awardCard: (
     cardId: string,
@@ -88,6 +93,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   /** Synchronous guards so rapid taps can never grant a reward twice. */
   const claimGuard = useRef<Set<string>>(new Set());
   const claimedNodes = useRef<Set<string>>(new Set());
+  /** Libraries already counted for the travel quest this session. */
+  const travelled = useRef<Set<string>>(new Set());
+
   const [discovery, setDiscovery] = useState<LibraryDef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -137,6 +145,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const enterLibrary = useCallback(
     (def: LibraryDef) => {
       lastDetected.current = def.id;
+      // Travelling only counts when the explorer genuinely moves to a
+      // different branch, and each branch counts at most once per session.
+      const isTravel =
+        !!profile && def.name !== profile.currentLibrary && !travelled.current.has(def.id);
+      if (isTravel) travelled.current.add(def.id);
       update((p) => ({ ...p, currentLibrary: def.name }));
       setStore((prev) => {
         if (!prev) return prev;
@@ -156,10 +169,19 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         saveLibraryStore(next);
         return next;
       });
+      if (isTravel) {
+        setDaily((prev) => {
+          const next = addQuestProgress(prev, "travel");
+          if (next === prev) return prev;
+          saveDailyState(next);
+          return next;
+        });
+      }
       notify("Exploration Progress Updated");
     },
-    [update, notify],
+    [update, notify, profile],
   );
+
 
   const confirmDiscovery = useCallback(() => {
     if (!discovery) return;
@@ -315,6 +337,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       quests: DAILY_QUESTS,
       daily,
       completeQuest,
+      recordQuestProgress,
+      claimHiddenNode,
       claimDailyBonus,
       collection,
       awardCard,
@@ -334,6 +358,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       notify,
       daily,
       completeQuest,
+      recordQuestProgress,
+      claimHiddenNode,
       claimDailyBonus,
       collection,
       awardCard,
@@ -341,6 +367,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       reloadStores,
     ],
   );
+
 
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }

@@ -110,6 +110,8 @@ type GameContextValue = {
   equipped: (kind: CosmeticKind) => Cosmetic;
   celebration: AchievementDef | null;
   dismissCelebration: () => void;
+  /** True only once every persisted store has been read from disk. */
+  hydrated: boolean;
   /** Re-reads every persisted store (used by the developer Debug Panel). */
   reloadStores: () => void;
 };
@@ -137,6 +139,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // Mirrors the persisted Secret Questline completion so the "Seal of the
   // Unwritten" achievement can unlock through the normal achievement pipeline.
   const [secretComplete, setSecretComplete] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     setDeck(loadDeck());
@@ -148,6 +151,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setShop(loadShop());
     setExplorerState(loadExplorerSettings());
     setSecretComplete(loadSecretStore().rewarded ? 1 : 0);
+    setHydrated(true);
   }, []);
 
   // The Secret Questline announces its reward grant; re-read every store.
@@ -465,6 +469,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       equipped,
       celebration,
       dismissCelebration,
+      hydrated,
       reloadStores,
     }),
     [
@@ -495,6 +500,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       equipped,
       celebration,
       dismissCelebration,
+      hydrated,
       reloadStores,
     ],
 

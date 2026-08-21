@@ -6,7 +6,7 @@ import { useCompanion } from "@/hooks/useCompanion";
 import { QuestCard } from "@/components/ar/QuestCard";
 import { BookScanner } from "@/components/ar/BookScanner";
 import { Meter, QuestButton, StatPill } from "@/components/ar/Primitives";
-import { DAILY_BONUS } from "@/lib/quests";
+import { DAILY_BONUS, isQuestClaimed, questProgress } from "@/lib/quests";
 import { cardsForLibrary } from "@/lib/knowledgeCards";
 import { xpProgress } from "@/lib/profile";
 import { useChrome } from "@/hooks/useChrome";
@@ -142,14 +142,20 @@ export function AdventurePanel() {
                 Today's Quests
               </p>
               <div className="space-y-2">
-                {quests.map((q) => (
-                  <QuestCard
-                    key={q.id}
-                    quest={q}
-                    done={daily.done.includes(q.id)}
-                    onComplete={completeQuest}
-                  />
-                ))}
+                {quests.map((q) => {
+                  const p = questProgress(daily, q);
+                  return (
+                    <QuestCard
+                      key={q.id}
+                      quest={q}
+                      claimed={isQuestClaimed(daily, q)}
+                      value={p.value}
+                      target={p.target}
+                      onClaim={completeQuest}
+                    />
+                  );
+                })}
+
               </div>
             </div>
           </div>

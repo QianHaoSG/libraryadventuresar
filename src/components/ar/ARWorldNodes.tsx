@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BookMarked, Gem, Sparkles } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
+import { useLibrary } from "@/hooks/useLibrary";
 import { emitCompanionEvent, type CompanionEvent } from "@/lib/companions";
 
 type Node = {
@@ -20,12 +21,12 @@ const NODES: Node[] = [
 
 export function ARWorldNodes() {
   const { gainXp, gainCoins } = usePlayer();
-  const [claimed, setClaimed] = useState<string[]>([]);
+  const { daily, claimHiddenNode } = useLibrary();
   const [toast, setToast] = useState<string | null>(null);
 
   const claim = (n: Node) => {
-    if (claimed.includes(n.id)) return;
-    setClaimed((c) => [...c, n.id]);
+    // Authoritative, persisted, one-off claim state lives in the quest store.
+    if (!claimHiddenNode(n.id)) return;
     gainXp(n.reward.xp);
     gainCoins(n.reward.coins);
     emitCompanionEvent({ type: n.event, label: n.label } as CompanionEvent);
@@ -35,7 +36,7 @@ export function ARWorldNodes() {
 
   return (
     <div className="absolute inset-0 z-10">
-      {NODES.filter((n) => !claimed.includes(n.id)).map((n, i) => {
+      {NODES.filter((n) => !daily.hiddenNodes.includes(n.id)).map((n, i) => {
         const Icon = n.icon;
         return (
           <button
