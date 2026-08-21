@@ -39,7 +39,15 @@ const REWARDS: RewardSummary = { xp: 50, coins: 20, reputation: 10, friendship: 
 
 /** ISBN scanner + RPG book popup. The AR camera behind stays untouched. */
 export function BookScanner({ onClose }: { onClose: () => void }) {
-  const { currentLibrary, awardCard, awardLibraryReputation, notify, collection } = useLibrary();
+  const {
+    currentLibrary,
+    awardCard,
+    awardLibraryReputation,
+    notify,
+    collection,
+    recordQuestProgress,
+  } = useLibrary();
+
   const { gainXp, gainCoins } = usePlayer();
   const { bond, celebrate } = useCompanion();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -249,7 +257,12 @@ export function BookScanner({ onClose }: { onClose: () => void }) {
 
     saveScannedBooks(markRewarded(loadScannedBooks(), book.isbn));
 
+    // Real quest progress — recorded once, here, on a genuine pass. No rewards.
+    recordQuestProgress("quiz");
+    if (domainForBook(book) === "Fantasy") recordQuestProgress("book-fantasy");
+
     gainXp(REWARDS.xp);
+
     gainCoins(REWARDS.coins);
     awardLibraryReputation(REWARDS.reputation);
     bond(REWARDS.friendship);
