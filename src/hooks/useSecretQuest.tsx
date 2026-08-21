@@ -69,7 +69,14 @@ export function SecretQuestProvider({ children }: { children: ReactNode }) {
   const { profile, gainXp, gainCoins } = usePlayer();
   const { reloadStore: reloadCompanions } = useCompanion();
   const { currentLibrary } = useLibrary();
-  const { battles, passport, collection, addEntry, reloadStores: reloadGameStores } = useGame();
+  const {
+    battles,
+    passport,
+    collection,
+    addEntry,
+    hydrated: gameHydrated,
+    reloadStores: reloadGameStores,
+  } = useGame();
   const { reloadStores: reloadLibraryStores } = useLibrary();
 
   const [store, setStore] = useState<SecretStore>(loadSecretStore);
