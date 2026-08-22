@@ -64,6 +64,8 @@ export type DailyState = {
   progress: Partial<Record<QuestProgressKind, number>>;
   /** Hidden AR nodes already claimed today — keeps their reward one-off. */
   hiddenNodes: string[];
+  /** Libraries already counted for the travel quest today. */
+  travelled: string[];
 };
 
 const STORAGE_KEY = "libraries-adventure:quests:v1";
@@ -75,7 +77,14 @@ function today() {
 }
 
 export function emptyDailyState(): DailyState {
-  return { date: today(), done: [], bonusClaimed: false, progress: {}, hiddenNodes: [] };
+  return {
+    date: today(),
+    done: [],
+    bonusClaimed: false,
+    progress: {},
+    hiddenNodes: [],
+    travelled: [],
+  };
 }
 
 export function loadDailyState(): DailyState {
@@ -138,6 +147,12 @@ export function claimHiddenNode(state: DailyState, nodeId: string): DailyState |
     "hidden-object",
   );
   return next;
+}
+
+/** Counts a library for the travel quest once per day. Null when already counted. */
+export function recordTravel(state: DailyState, libraryId: string): DailyState | null {
+  if (state.travelled.includes(libraryId)) return null;
+  return addQuestProgress({ ...state, travelled: [...state.travelled, libraryId] }, "travel");
 }
 
 /** Marks a quest claimed. Returns null when it is not claimable — no reward. */
