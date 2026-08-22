@@ -27,6 +27,7 @@ import {
   addQuestProgress,
   claimHiddenNode as claimHiddenNodeIn,
   claimQuest,
+  recordTravel,
   DAILY_BONUS,
   DAILY_QUESTS,
   emptyDailyState,
@@ -93,8 +94,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   /** Synchronous guards so rapid taps can never grant a reward twice. */
   const claimGuard = useRef<Set<string>>(new Set());
   const claimedNodes = useRef<Set<string>>(new Set());
-  /** Libraries already counted for the travel quest this session. */
-  const travelled = useRef<Set<string>>(new Set());
 
   const [discovery, setDiscovery] = useState<LibraryDef | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -147,9 +146,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       lastDetected.current = def.id;
       // Travelling only counts when the explorer genuinely moves to a
       // different branch, and each branch counts at most once per session.
-      const isTravel =
-        !!profile && def.name !== profile.currentLibrary && !travelled.current.has(def.id);
-      if (isTravel) travelled.current.add(def.id);
+      const isTravel = !!profile && def.name !== profile.currentLibrary;
       update((p) => ({ ...p, currentLibrary: def.name }));
       setStore((prev) => {
         if (!prev) return prev;
@@ -171,8 +168,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       });
       if (isTravel) {
         setDaily((prev) => {
-          const next = addQuestProgress(prev, "travel");
-          if (next === prev) return prev;
+          const next = recordTravel(prev, def.id);
+          if (!next) return prev;
           saveDailyState(next);
           return next;
         });
