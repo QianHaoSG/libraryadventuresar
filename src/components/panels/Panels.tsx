@@ -57,7 +57,11 @@ export function ExplorePanel() {
 
 export function MapPanel() {
   const { profile, update } = usePlayer();
+  // Travelling goes through the single enterLibrary event so visits and the
+  // travel quest stay in sync with the rest of the game.
+  const { enterLibrary } = useLibrary();
   if (!profile) return null;
+
   return (
     <div className="space-y-4">
       <SectionTitle title="Realm Map" hint="Singapore public libraries" />
@@ -79,8 +83,12 @@ export function MapPanel() {
                 ) : (
                   <QuestButton
                     variant="forest"
-                    onClick={() => update((p) => ({ ...p, currentLibrary: lib }))}
-                  >
+                    onClick={() => {
+                      const def = libraryByName(lib);
+                      if (def) enterLibrary(def);
+                      else update((p) => ({ ...p, currentLibrary: lib }));
+                    }}
+
                     Travel
                   </QuestButton>
                 )}
