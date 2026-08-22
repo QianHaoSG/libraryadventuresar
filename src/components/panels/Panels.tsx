@@ -2,6 +2,8 @@ import { Check, Lock, Sparkles } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useLibrary } from "@/hooks/useLibrary";
 import { LIBRARIES, RANKS, rankFor } from "@/lib/profile";
+import { libraryByName } from "@/lib/libraries";
+
 import { isQuestClaimed, questProgress } from "@/lib/quests";
 import { useCompanion } from "@/hooks/useCompanion";
 
@@ -88,6 +90,8 @@ export function MapPanel() {
                       if (def) enterLibrary(def);
                       else update((p) => ({ ...p, currentLibrary: lib }));
                     }}
+                  >
+
 
                     Travel
                   </QuestButton>
