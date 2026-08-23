@@ -128,8 +128,7 @@ function NumericInput({
           onChange("");
           return;
         }
-        const digits = raw.replace(/\D/g, "");
-        if (digits.length > String(MAX_DEBUG_NUMBER).length) return;
+        const digits = raw.replace(/\D/g, "").slice(0, String(MAX_DEBUG_NUMBER).length);
         onChange(digits);
       }}
       className={cn(inputCls, className)}
