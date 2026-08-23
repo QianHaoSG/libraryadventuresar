@@ -205,6 +205,25 @@ export function debugSetLibraryReputation(library: string, amount: number) {
   });
 }
 
+export function debugAddLibraryReputation(library: string, amount: number) {
+  const store = loadReputation();
+  const prev = store.byLibrary[library] ?? emptyRecord(library);
+  const reputation = Math.max(0, prev.reputation + Math.round(amount));
+  saveReputation({
+    byLibrary: {
+      ...store.byLibrary,
+      [library]: {
+        ...prev,
+        reputation,
+        visits: Math.max(1, prev.visits),
+        stamped: reputation >= REPUTATION_TIERS[2]!.min,
+        firstVisit: prev.firstVisit ?? new Date().toISOString(),
+        lastVisit: new Date().toISOString(),
+      },
+    },
+  });
+}
+
 /* ------------------------------- companions ------------------------------- */
 
 export function debugUnlockAllCompanions(activeLibrary: string) {
