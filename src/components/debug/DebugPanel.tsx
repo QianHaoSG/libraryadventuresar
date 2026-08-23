@@ -60,17 +60,20 @@ function Btn({
   children,
   onClick,
   tone = "default",
+  disabled = false,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   tone?: "default" | "danger";
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+        "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50",
         tone === "danger"
           ? "bg-destructive/20 text-destructive ring-1 ring-destructive/40"
           : "glass-panel text-foreground/85 ring-1 ring-border/60",
@@ -81,12 +84,70 @@ function Btn({
   );
 }
 
-function Row({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-1.5">{children}</div>;
+function Row({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("flex flex-wrap items-center gap-1.5", className)}>{children}</div>;
 }
 
 const inputCls =
-  "min-w-0 flex-1 rounded-lg bg-background/70 px-2 py-1.5 text-[11px] text-foreground ring-1 ring-border/60 outline-none";
+  "min-w-0 flex-1 rounded-lg bg-background/70 px-2 py-1.5 text-[11px] text-foreground ring-1 ring-border/60 outline-none focus:ring-primary/50";
+
+const MAX_DEBUG_NUMBER = 10_000_000_000;
+
+function parseDebugInt(
+  value: string,
+  { min = 0, max = MAX_DEBUG_NUMBER }: { min?: number; max?: number } = {},
+): number | null {
+  if (value === "") return null;
+  if (!/^\d+$/.test(value)) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return n;
+}
+
+function NumericInput({
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  ariaLabel: string;
+  className?: string;
+}) {
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw === "") {
+          onChange("");
+          return;
+        }
+        const digits = raw.replace(/\D/g, "");
+        if (digits.length > String(MAX_DEBUG_NUMBER).length) return;
+        onChange(digits);
+      }}
+      className={cn(inputCls, className)}
+    />
+  );
+}
+
+function Preset({ value, onClick }: { value: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="glass-panel rounded-md px-2 py-1 text-[10px] font-semibold ring-1 ring-border/60 active:scale-95"
+    >
+      +{value}
+    </button>
+  );
+}
 
 /* -------------------------------- the panel ------------------------------- */
 
