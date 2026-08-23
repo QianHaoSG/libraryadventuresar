@@ -13,6 +13,7 @@ import {
   companionLibraryFor,
   companionNameForLibrary,
   debugAddDuplicates,
+  debugAddLibraryReputation,
   debugClearCompletedBooks,
   debugCompleteCurrentSecretStage,
   debugCompletedBookCount,
@@ -59,17 +60,20 @@ function Btn({
   children,
   onClick,
   tone = "default",
+  disabled = false,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   tone?: "default" | "danger";
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all active:scale-95",
+        "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-50",
         tone === "danger"
           ? "bg-destructive/20 text-destructive ring-1 ring-destructive/40"
           : "glass-panel text-foreground/85 ring-1 ring-border/60",
@@ -80,12 +84,69 @@ function Btn({
   );
 }
 
-function Row({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-1.5">{children}</div>;
+function Row({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("flex flex-wrap items-center gap-1.5", className)}>{children}</div>;
 }
 
 const inputCls =
-  "min-w-0 flex-1 rounded-lg bg-background/70 px-2 py-1.5 text-[11px] text-foreground ring-1 ring-border/60 outline-none";
+  "min-w-0 flex-1 rounded-lg bg-background/70 px-2 py-1.5 text-[11px] text-foreground ring-1 ring-border/60 outline-none focus:ring-primary/50";
+
+const MAX_DEBUG_NUMBER = 99_999_999_999;
+
+function parseDebugInt(
+  value: string,
+  { min = 0, max = MAX_DEBUG_NUMBER }: { min?: number; max?: number } = {},
+): number | null {
+  if (value === "") return null;
+  if (!/^\d+$/.test(value)) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return n;
+}
+
+function NumericInput({
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  ariaLabel: string;
+  className?: string;
+}) {
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw === "") {
+          onChange("");
+          return;
+        }
+        const digits = raw.replace(/\D/g, "").slice(0, String(MAX_DEBUG_NUMBER).length);
+        onChange(digits);
+      }}
+      className={cn(inputCls, className)}
+    />
+  );
+}
+
+function Preset({ value, onClick }: { value: number; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="glass-panel rounded-md px-2 py-1 text-[10px] font-semibold ring-1 ring-border/60 active:scale-95"
+    >
+      +{value}
+    </button>
+  );
+}
 
 /* -------------------------------- the panel ------------------------------- */
 
@@ -121,10 +182,11 @@ export function DebugPanel() {
     say(message);
   };
 
-  const num = (v: string, fallback = 0) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : fallback;
-  };
+  const xpValue = parseDebugInt(xpAmount);
+  const coinValue = parseDebugInt(coinAmount);
+  const repValue = parseDebugInt(repAmount);
+  const dupValue = parseDebugInt(dupCount, { min: 1 });
+  const levelValue = parseDebugInt(cardLevel, { min: 1, max: 9 });
 
   // Uses the shared GameModal surface: scroll lock, Escape close, background
   // blocking and portalling are all handled there — no second modal system.
@@ -178,14 +240,21 @@ export function DebugPanel() {
         {/* -------------------------------- player ------------------------------- */}
         <Section title="Player">
           <Row>
-            <input
-              className={inputCls}
+            <NumericInput
               value={xpAmount}
-              inputMode="numeric"
-              onChange={(e) => setXpAmount(e.target.value)}
-              aria-label="XP amount"
+              onChange={setXpAmount}
+              ariaLabel="XP amount"
             />
-            <Btn onClick={() => { gainXp(num(xpAmount)); say(`+${num(xpAmount)} XP`); }}>Add XP</Btn>
+            <Btn
+              disabled={xpValue === null}
+              onClick={() => {
+                if (xpValue == null) return;
+                gainXp(xpValue);
+                say(`+${xpValue} XP`);
+              }}
+            >
+              Add XP
+            </Btn>
             <Btn
               onClick={() => {
                 update((p) => ({ ...p, xp: 0, rank: RANKS[0]!.title }));
@@ -195,20 +264,37 @@ export function DebugPanel() {
               Reset XP
             </Btn>
           </Row>
+          <Row className="gap-1">
+            <span className="text-[10px] text-muted-foreground">Quick:</span>
+            {[100, 500, 1000].map((v) => (
+              <Preset key={v} value={v} onClick={() => { gainXp(v); say(`+${v} XP`); }} />
+            ))}
+          </Row>
           <Row>
-            <input
-              className={inputCls}
+            <NumericInput
               value={coinAmount}
-              inputMode="numeric"
-              onChange={(e) => setCoinAmount(e.target.value)}
-              aria-label="Coin amount"
+              onChange={setCoinAmount}
+              ariaLabel="Coin amount"
             />
-            <Btn onClick={() => { gainCoins(num(coinAmount)); say(`+${num(coinAmount)} coins`); }}>
+            <Btn
+              disabled={coinValue === null}
+              onClick={() => {
+                if (coinValue == null) return;
+                gainCoins(coinValue);
+                say(`+${coinValue} coins`);
+              }}
+            >
               Add Coins
             </Btn>
             <Btn onClick={() => { update((p) => ({ ...p, coins: 0 })); say("Coins reset"); }}>
               Reset Coins
             </Btn>
+          </Row>
+          <Row className="gap-1">
+            <span className="text-[10px] text-muted-foreground">Quick:</span>
+            {[100, 500, 1000].map((v) => (
+              <Preset key={v} value={v} onClick={() => { gainCoins(v); say(`+${v} coins`); }} />
+            ))}
           </Row>
           <div>
             <p className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
@@ -281,24 +367,36 @@ export function DebugPanel() {
           </select>
           <Row>
             <Btn onClick={() => { debugGiveCard(cardId); after("Card granted"); }}>Give Specific Card</Btn>
-            <input
-              className={cn(inputCls, "w-14 flex-none")}
+            <NumericInput
+              className="w-14 flex-none"
               value={dupCount}
-              inputMode="numeric"
-              onChange={(e) => setDupCount(e.target.value)}
-              aria-label="Duplicate count"
+              onChange={setDupCount}
+              ariaLabel="Duplicate count"
             />
-            <Btn onClick={() => { debugAddDuplicates(cardId, num(dupCount, 1)); after("Duplicates added"); }}>
+            <Btn
+              disabled={dupValue === null}
+              onClick={() => {
+                if (dupValue == null) return;
+                debugAddDuplicates(cardId, dupValue);
+                after("Duplicates added");
+              }}
+            >
               Add Duplicates
             </Btn>
-            <input
-              className={cn(inputCls, "w-14 flex-none")}
+            <NumericInput
+              className="w-14 flex-none"
               value={cardLevel}
-              inputMode="numeric"
-              onChange={(e) => setCardLevelInput(e.target.value)}
-              aria-label="Card level"
+              onChange={setCardLevelInput}
+              ariaLabel="Card level"
             />
-            <Btn onClick={() => { debugSetCardLevel(cardId, num(cardLevel, 1)); after("Card level set"); }}>
+            <Btn
+              disabled={levelValue === null}
+              onClick={() => {
+                if (levelValue == null) return;
+                debugSetCardLevel(cardId, levelValue);
+                after("Card level set");
+              }}
+            >
               Set Card Level
             </Btn>
           </Row>
@@ -357,21 +455,45 @@ export function DebugPanel() {
             </select>
           </Row>
           <Row>
-            <input
-              className={cn(inputCls, "w-20 flex-none")}
+            <NumericInput
+              className="w-20 flex-none"
               value={repAmount}
-              inputMode="numeric"
-              onChange={(e) => setRepAmount(e.target.value)}
-              aria-label="Reputation amount"
+              onChange={setRepAmount}
+              ariaLabel="Reputation amount"
             />
             <Btn
+              disabled={repValue === null}
               onClick={() => {
-                debugSetLibraryReputation(repLibrary, num(repAmount));
+                if (repValue == null) return;
+                debugAddLibraryReputation(repLibrary, repValue);
+                after("Reputation added");
+              }}
+            >
+              Add Reputation
+            </Btn>
+            <Btn
+              disabled={repValue === null}
+              onClick={() => {
+                if (repValue == null) return;
+                debugSetLibraryReputation(repLibrary, repValue);
                 after("Reputation set");
               }}
             >
-              Set Library Reputation
+              Set Reputation
             </Btn>
+          </Row>
+          <Row className="gap-1">
+            <span className="text-[10px] text-muted-foreground">Quick:</span>
+            {[50, 200, 500].map((v) => (
+              <Preset
+                key={v}
+                value={v}
+                onClick={() => {
+                  debugAddLibraryReputation(repLibrary, v);
+                  after(`+${v} reputation`);
+                }}
+              />
+            ))}
           </Row>
         </Section>
 
