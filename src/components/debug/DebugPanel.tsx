@@ -183,10 +183,11 @@ export function DebugPanel() {
     say(message);
   };
 
-  const num = (v: string, fallback = 0) => {
-    const n = Number(v);
-    return Number.isFinite(n) ? n : fallback;
-  };
+  const xpValue = parseDebugInt(xpAmount);
+  const coinValue = parseDebugInt(coinAmount);
+  const repValue = parseDebugInt(repAmount);
+  const dupValue = parseDebugInt(dupCount, { min: 1 });
+  const levelValue = parseDebugInt(cardLevel, { min: 1, max: 9 });
 
   // Uses the shared GameModal surface: scroll lock, Escape close, background
   // blocking and portalling are all handled there — no second modal system.
