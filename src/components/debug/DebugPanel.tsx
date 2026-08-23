@@ -91,7 +91,7 @@ function Row({ children, className }: { children: React.ReactNode; className?: s
 const inputCls =
   "min-w-0 flex-1 rounded-lg bg-background/70 px-2 py-1.5 text-[11px] text-foreground ring-1 ring-border/60 outline-none focus:ring-primary/50";
 
-const MAX_DEBUG_NUMBER = 10_000_000_000;
+const MAX_DEBUG_NUMBER = 99_999_999_999;
 
 function parseDebugInt(
   value: string,
