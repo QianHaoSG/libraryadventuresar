@@ -456,21 +456,45 @@ export function DebugPanel() {
             </select>
           </Row>
           <Row>
-            <input
-              className={cn(inputCls, "w-20 flex-none")}
+            <NumericInput
+              className="w-20 flex-none"
               value={repAmount}
-              inputMode="numeric"
-              onChange={(e) => setRepAmount(e.target.value)}
-              aria-label="Reputation amount"
+              onChange={setRepAmount}
+              ariaLabel="Reputation amount"
             />
             <Btn
+              disabled={repValue === null}
               onClick={() => {
-                debugSetLibraryReputation(repLibrary, num(repAmount));
+                if (repValue == null) return;
+                debugAddLibraryReputation(repLibrary, repValue);
+                after("Reputation added");
+              }}
+            >
+              Add Reputation
+            </Btn>
+            <Btn
+              disabled={repValue === null}
+              onClick={() => {
+                if (repValue == null) return;
+                debugSetLibraryReputation(repLibrary, repValue);
                 after("Reputation set");
               }}
             >
-              Set Library Reputation
+              Set Reputation
             </Btn>
+          </Row>
+          <Row className="gap-1">
+            <span className="text-[10px] text-muted-foreground">Quick:</span>
+            {[50, 200, 500].map((v) => (
+              <Preset
+                key={v}
+                value={v}
+                onClick={() => {
+                  debugAddLibraryReputation(repLibrary, v);
+                  after(`+${v} reputation`);
+                }}
+              />
+            ))}
           </Row>
         </Section>
 
