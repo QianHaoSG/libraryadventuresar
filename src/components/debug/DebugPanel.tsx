@@ -241,14 +241,21 @@ export function DebugPanel() {
         {/* -------------------------------- player ------------------------------- */}
         <Section title="Player">
           <Row>
-            <input
-              className={inputCls}
+            <NumericInput
               value={xpAmount}
-              inputMode="numeric"
-              onChange={(e) => setXpAmount(e.target.value)}
-              aria-label="XP amount"
+              onChange={setXpAmount}
+              ariaLabel="XP amount"
             />
-            <Btn onClick={() => { gainXp(num(xpAmount)); say(`+${num(xpAmount)} XP`); }}>Add XP</Btn>
+            <Btn
+              disabled={xpValue === null}
+              onClick={() => {
+                if (xpValue == null) return;
+                gainXp(xpValue);
+                say(`+${xpValue} XP`);
+              }}
+            >
+              Add XP
+            </Btn>
             <Btn
               onClick={() => {
                 update((p) => ({ ...p, xp: 0, rank: RANKS[0]!.title }));
@@ -258,20 +265,37 @@ export function DebugPanel() {
               Reset XP
             </Btn>
           </Row>
+          <Row className="gap-1">
+            <span className="text-[10px] text-muted-foreground">Quick:</span>
+            {[100, 500, 1000].map((v) => (
+              <Preset key={v} value={v} onClick={() => { gainXp(v); say(`+${v} XP`); }} />
+            ))}
+          </Row>
           <Row>
-            <input
-              className={inputCls}
+            <NumericInput
               value={coinAmount}
-              inputMode="numeric"
-              onChange={(e) => setCoinAmount(e.target.value)}
-              aria-label="Coin amount"
+              onChange={setCoinAmount}
+              ariaLabel="Coin amount"
             />
-            <Btn onClick={() => { gainCoins(num(coinAmount)); say(`+${num(coinAmount)} coins`); }}>
+            <Btn
+              disabled={coinValue === null}
+              onClick={() => {
+                if (coinValue == null) return;
+                gainCoins(coinValue);
+                say(`+${coinValue} coins`);
+              }}
+            >
               Add Coins
             </Btn>
             <Btn onClick={() => { update((p) => ({ ...p, coins: 0 })); say("Coins reset"); }}>
               Reset Coins
             </Btn>
+          </Row>
+          <Row className="gap-1">
+            <span className="text-[10px] text-muted-foreground">Quick:</span>
+            {[100, 500, 1000].map((v) => (
+              <Preset key={v} value={v} onClick={() => { gainCoins(v); say(`+${v} coins`); }} />
+            ))}
           </Row>
           <div>
             <p className="mb-1 text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
