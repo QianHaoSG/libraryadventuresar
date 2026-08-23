@@ -13,6 +13,7 @@ import {
   companionLibraryFor,
   companionNameForLibrary,
   debugAddDuplicates,
+  debugAddLibraryReputation,
   debugClearCompletedBooks,
   debugCompleteCurrentSecretStage,
   debugCompletedBookCount,
