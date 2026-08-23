@@ -368,24 +368,36 @@ export function DebugPanel() {
           </select>
           <Row>
             <Btn onClick={() => { debugGiveCard(cardId); after("Card granted"); }}>Give Specific Card</Btn>
-            <input
-              className={cn(inputCls, "w-14 flex-none")}
+            <NumericInput
+              className="w-14 flex-none"
               value={dupCount}
-              inputMode="numeric"
-              onChange={(e) => setDupCount(e.target.value)}
-              aria-label="Duplicate count"
+              onChange={setDupCount}
+              ariaLabel="Duplicate count"
             />
-            <Btn onClick={() => { debugAddDuplicates(cardId, num(dupCount, 1)); after("Duplicates added"); }}>
+            <Btn
+              disabled={dupValue === null}
+              onClick={() => {
+                if (dupValue == null) return;
+                debugAddDuplicates(cardId, dupValue);
+                after("Duplicates added");
+              }}
+            >
               Add Duplicates
             </Btn>
-            <input
-              className={cn(inputCls, "w-14 flex-none")}
+            <NumericInput
+              className="w-14 flex-none"
               value={cardLevel}
-              inputMode="numeric"
-              onChange={(e) => setCardLevelInput(e.target.value)}
-              aria-label="Card level"
+              onChange={setCardLevelInput}
+              ariaLabel="Card level"
             />
-            <Btn onClick={() => { debugSetCardLevel(cardId, num(cardLevel, 1)); after("Card level set"); }}>
+            <Btn
+              disabled={levelValue === null}
+              onClick={() => {
+                if (levelValue == null) return;
+                debugSetCardLevel(cardId, levelValue);
+                after("Card level set");
+              }}
+            >
               Set Card Level
             </Btn>
           </Row>
