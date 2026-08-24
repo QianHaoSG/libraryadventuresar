@@ -191,7 +191,7 @@ export function AdventureDrawer() {
               {expanded && (
                 <div key={tab} className="animate-rise-in mx-auto w-full max-w-3xl">
                   {tab === "nearby" && <LocationPanel />}
-                  {tab === "explore" && <ExplorePanel />}
+                  {tab === "explore" && <ExplorePanel onOpenCompanions={() => setTab("settings")} />}
                   {tab === "collection" && <CollectionPanel />}
                   {tab === "deck" && <DeckPanel />}
                   {tab === "battle" && <BattlePanel />}
