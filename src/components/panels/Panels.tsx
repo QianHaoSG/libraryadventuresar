@@ -12,10 +12,12 @@ import { QuestCard } from "@/components/ar/QuestCard";
 import { cn } from "@/lib/utils";
 import { DeveloperAccess } from "@/components/debug/DeveloperAccess";
 
-export function ExplorePanel() {
+export function ExplorePanel({ onOpenCompanions }: { onOpenCompanions?: () => void } = {}) {
   const { profile } = usePlayer();
   // Explorer and Adventure share one authoritative quest state.
   const { quests, daily, completeQuest } = useLibrary();
+  // Companion display comes straight from the companion system source of truth.
+  const { def, state } = useCompanion();
   if (!profile) return null;
 
   return (
@@ -39,22 +41,39 @@ export function ExplorePanel() {
 
       <SectionTitle title="Companion" />
       <RuneCard>
-        <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpenCompanions}
+          disabled={!onOpenCompanions}
+          className="flex w-full items-center gap-3 text-left transition-transform active:scale-[0.98] disabled:active:scale-100"
+        >
           <div
-            className="animate-float-soft grid h-12 w-12 shrink-0 place-items-center rounded-2xl"
+            className="animate-float-soft grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl"
             style={{ background: "var(--gradient-gold)" }}
           >
-            <Sparkles className="h-6 w-6 text-primary-foreground" />
+            {def?.art ? (
+              <img src={def.art} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <Sparkles className="h-6 w-6 text-primary-foreground" />
+            )}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{profile.companion}</p>
-            <p className="text-[11px] text-muted-foreground">Bonded companion · Lv. 3</p>
+            <p className="truncate text-sm font-semibold">{def?.name ?? profile.companion}</p>
+            <p className="text-[11px] text-muted-foreground">
+              Bonded companion · Lv. {state?.level ?? 1}
+            </p>
           </div>
-        </div>
+          {onOpenCompanions && (
+            <span className="ml-auto shrink-0 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+              Change
+            </span>
+          )}
+        </button>
       </RuneCard>
     </div>
   );
 }
+
 
 
 export function MapPanel() {
