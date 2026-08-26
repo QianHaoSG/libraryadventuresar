@@ -12,7 +12,7 @@
  *   reveal  → cinematic transition + Secret Guardian
  *   complete→ rewards granted, stored forever in local storage
  */
-import { CARD_CATALOGUE } from "@/lib/knowledgeCards";
+import { CARD_CATALOGUE, isHiddenLibraryCard } from "@/lib/knowledgeCards";
 import { RANKS } from "@/lib/profile";
 import { GUARDIANS, type BattleStore } from "./guardians";
 import type { PassportSummary } from "./reputation";
@@ -38,8 +38,14 @@ export type SecretUnlockContext = {
   ownedCardIds: string[];
 };
 
+/**
+ * Legendary cards required BEFORE the questline unlocks: normal + existing
+ * library Guardian legendaries only. Hidden Library rewards (including the
+ * Secret Guardian's "Sigil of the Unwritten") are excluded — they are granted
+ * by the questline itself and would make it impossible to unlock.
+ */
 export const LEGENDARY_CARD_IDS = CARD_CATALOGUE.filter(
-  (c) => c.rarity === "Legendary",
+  (c) => c.rarity === "Legendary" && !isHiddenLibraryCard(c),
 ).map((c) => c.cardId);
 
 export function secretRequirements(ctx: SecretUnlockContext): SecretRequirement[] {

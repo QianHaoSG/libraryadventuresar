@@ -139,6 +139,17 @@ function makeCard(
 /** Legendary trophy card granted only for defeating the Secret Guardian. */
 export const SECRET_GUARDIAN_CARD_ID = "kc-guardian-unwritten";
 
+/** Collection Set every Secret Questline reward belongs to. */
+export const HIDDEN_LIBRARY_SET = "The Hidden Library";
+
+/**
+ * Secret Questline rewards (card or Guardian relic). These are granted BY the
+ * questline, so they must never count toward its unlock requirements.
+ */
+export function isHiddenLibraryCard(card: { collectionSet: string; cardType: CardType }) {
+  return card.collectionSet === HIDDEN_LIBRARY_SET || card.cardType === "Secret";
+}
+
 /** Hand-authored signature cards. Never remove entries — only append. */
 const SIGNATURE_CARDS: KnowledgeCard[] = [
 
