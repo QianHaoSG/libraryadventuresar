@@ -12,7 +12,7 @@
  *   reveal  → cinematic transition + Secret Guardian
  *   complete→ rewards granted, stored forever in local storage
  */
-import { CARD_CATALOGUE } from "@/lib/knowledgeCards";
+import { CARD_CATALOGUE, isHiddenLibraryCard } from "@/lib/knowledgeCards";
 import { RANKS } from "@/lib/profile";
 import { GUARDIANS, type BattleStore } from "./guardians";
 import type { PassportSummary } from "./reputation";
