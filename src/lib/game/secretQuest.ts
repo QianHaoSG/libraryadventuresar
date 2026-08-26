@@ -38,8 +38,14 @@ export type SecretUnlockContext = {
   ownedCardIds: string[];
 };
 
+/**
+ * Legendary cards required BEFORE the questline unlocks: normal + existing
+ * library Guardian legendaries only. Hidden Library rewards (including the
+ * Secret Guardian's "Sigil of the Unwritten") are excluded — they are granted
+ * by the questline itself and would make it impossible to unlock.
+ */
 export const LEGENDARY_CARD_IDS = CARD_CATALOGUE.filter(
-  (c) => c.rarity === "Legendary",
+  (c) => c.rarity === "Legendary" && !isHiddenLibraryCard(c),
 ).map((c) => c.cardId);
 
 export function secretRequirements(ctx: SecretUnlockContext): SecretRequirement[] {
