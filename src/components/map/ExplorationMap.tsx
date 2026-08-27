@@ -22,6 +22,10 @@ type Props = {
 
 const FALLBACK: LatLng = { lat: 1.3521, lng: 103.8198 }; // Singapore
 
+/** CARTO Basemaps key from env (VITE_CARTO_API_KEY); appended to raster tile requests. */
+const CARTO_API_KEY = import.meta.env["VITE_CARTO_API_KEY"] as string | undefined;
+const CARTO_TILE_URL = `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${CARTO_API_KEY ? `?key=${CARTO_API_KEY}` : ""}`;
+
 type DraggableLike = { _startPos: L.Point; _newPos: L.Point; _updatePosition: () => void };
 
 
@@ -97,7 +101,7 @@ export default function ExplorationMap({
     setMapReady((n) => n + 1);
 
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    L.tileLayer(CARTO_TILE_URL, {
       maxZoom: 20,
       subdomains: "abcd",
       attribution: "&copy; OpenStreetMap &copy; CARTO",
