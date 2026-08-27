@@ -24,7 +24,7 @@ const FALLBACK: LatLng = { lat: 1.3521, lng: 103.8198 }; // Singapore
 
 /** CARTO Basemaps key from env (VITE_CARTO_API_KEY); appended to raster tile requests. */
 const CARTO_API_KEY = import.meta.env["VITE_CARTO_API_KEY"] as string | undefined;
-const CARTO_TILE_URL = `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${CARTO_API_KEY ? `?api_key=${CARTO_API_KEY}` : ""}`;
+const CARTO_TILE_URL = `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png${CARTO_API_KEY ? `?key=${CARTO_API_KEY}` : ""}`;
 
 type DraggableLike = { _startPos: L.Point; _newPos: L.Point; _updatePosition: () => void };
 
