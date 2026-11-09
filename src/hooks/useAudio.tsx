@@ -56,7 +56,7 @@ type AudioValue = Settings & {
   play: (kind: Sfx) => void;
   /** Stop a one-shot effect early (its UI disappeared). */
   stop: (kind: Sfx) => void;
-  /** Legacy alias kept for the mute button: mirrors the SFX switch. */
+  /** Master mute for the floating sound button: covers music AND effects. */
   muted: boolean;
   toggleMuted: () => void;
 };
