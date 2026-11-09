@@ -56,7 +56,7 @@ type AudioValue = Settings & {
   play: (kind: Sfx) => void;
   /** Stop a one-shot effect early (its UI disappeared). */
   stop: (kind: Sfx) => void;
-  /** Legacy alias kept for the mute button: mirrors the SFX switch. */
+  /** Master mute for the floating sound button: covers music AND effects. */
   muted: boolean;
   toggleMuted: () => void;
 };
@@ -105,6 +105,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     [patch],
   );
   const toggleSfx = useCallback(() => patch({ sfx: !settingsRef.current.sfx }), [patch]);
+  /**
+   * Master mute for the floating sound button: silences music AND effects at
+   * once. While anything is audible, tapping mutes both; once both are silent,
+   * tapping restores both. Volumes are untouched either way.
+   */
+  const toggleMuted = useCallback(() => {
+    const { music, sfx } = settingsRef.current;
+    patch({ music: !music && !sfx, sfx: !music && !sfx });
+  }, [patch]);
   const setMusicVolume = useCallback((v: number) => patch({ musicVolume: v }), [patch]);
   const setSfxVolume = useCallback((v: number) => patch({ sfxVolume: v }), [patch]);
 
@@ -345,14 +354,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       setBattleActive,
       play,
       stop,
-      muted: !settings.sfx,
-      toggleMuted: toggleSfx,
+      muted: !settings.music && !settings.sfx,
+      toggleMuted,
     }),
     [
       settings,
       scene,
       toggleMusic,
       toggleSfx,
+      toggleMuted,
       setMusicVolume,
       setSfxVolume,
       setScene,
