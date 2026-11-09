@@ -107,13 +107,12 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const toggleSfx = useCallback(() => patch({ sfx: !settingsRef.current.sfx }), [patch]);
   /**
    * Master mute for the floating sound button: silences music AND effects at
-   * once. If either is still audible, tapping mutes both; if both are already
-   * silent, tapping restores both. Volumes are untouched either way.
+   * once. While anything is audible, tapping mutes both; once both are silent,
+   * tapping restores both. Volumes are untouched either way.
    */
   const toggleMuted = useCallback(() => {
     const { music, sfx } = settingsRef.current;
-    const next = !(music && sfx);
-    patch({ music: next, sfx: next });
+    patch({ music: !music && !sfx, sfx: !music && !sfx });
   }, [patch]);
   const setMusicVolume = useCallback((v: number) => patch({ musicVolume: v }), [patch]);
   const setSfxVolume = useCallback((v: number) => patch({ sfxVolume: v }), [patch]);
